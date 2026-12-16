@@ -1034,6 +1034,14 @@
 
   <!-- TAB 2: CLIENTES Y CARTERA -->
   <main class="container tab-section" id="tab-clients">
+    <div class="card" style="padding: 10px 12px; margin-bottom: 10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-size:0.78rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.3px;">📅 Filtrar Cartera por Año</span>
+        <span id="yearFilterActiveLabel" style="font-size:0.74rem; font-weight:700; color:var(--accent);">Acumulado Total</span>
+      </div>
+      <div class="filter-chips" id="yearFilterChips" style="margin-bottom:0;"></div>
+    </div>
+
     <div class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-label">Por Cobrar</span>
@@ -1148,12 +1156,17 @@
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <strong style="font-size:0.84rem; color:var(--primary);">Historial de Movimientos</strong>
-        <select id="stmtFilterSelect" style="width:auto; padding:4px 8px; font-size:0.78rem;" onchange="refreshCurrentStatement()">
-          <option value="recent">Últimos 40 movimientos</option>
-          <option value="all">Todo el historial</option>
-          <option value="ventas">Solo Ventas / Cargos</option>
-          <option value="abonos">Solo Abonos</option>
-        </select>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <select id="stmtYearSelect" style="width:auto; padding:4px 6px; font-size:0.78rem;" onchange="refreshCurrentStatement()">
+            <option value="all">Todos los años</option>
+          </select>
+          <select id="stmtFilterSelect" style="width:auto; padding:4px 8px; font-size:0.78rem;" onchange="refreshCurrentStatement()">
+            <option value="recent">Últimos 40</option>
+            <option value="all">Todo el historial</option>
+            <option value="ventas">Solo Ventas</option>
+            <option value="abonos">Solo Abonos</option>
+          </select>
+        </div>
       </div>
 
       <div id="stmtMovementsList" style="border-top:1px solid var(--border); max-height:46vh; overflow-y:auto;"></div>
@@ -1329,6 +1342,7 @@
     let currentTariff = 'retail';
     let catalogFilter = 'all';
     let clientFilter = 'debt';
+    let yearFilter = 'all';
     let activeStatementClientId = null;
 
     function formatCOP(num) {
@@ -1432,6 +1446,7 @@
       }
 
       refreshClientsDatalist();
+      renderYearFilterChips();
       updateAllStats();
       renderCart();
       renderRecentLedger();
@@ -1458,6 +1473,7 @@
       localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
       localStorage.setItem(STORAGE_KEYS.LEDGER, JSON.stringify(ledger));
       refreshClientsDatalist();
+      renderYearFilterChips();
       updateAllStats();
     }
 
@@ -1493,11 +1509,12 @@
       return newClient;
     }
 
-    function getClientSummary(clientId) {
+    function getClientSummary(clientId, year = 'all') {
       let debe = 0, abono = 0, count = 0, lastDate = '';
       for (let i = 0; i < ledger.length; i++) {
         const m = ledger[i];
         if (m.clientId === clientId) {
+          if (year !== 'all' && !(m.date || '').startsWith(year)) continue;
           debe += Number(m.debe) || 0;
           abono += Number(m.abono) || 0;
           count++;
@@ -1507,26 +1524,72 @@
       return { debe, abono, saldo: debe - abono, count, lastDate };
     }
 
+    function getAvailableYears() {
+      const set = new Set();
+      ledger.forEach(m => {
+        if (m.date && m.date.length >= 4) {
+          const y = m.date.slice(0, 4);
+          if (/^\d{4}$/.test(y)) set.add(y);
+        }
+      });
+      return Array.from(set).sort((a, b) => b.localeCompare(a));
+    }
+
+    function setYearFilter(year) {
+      yearFilter = year;
+      renderYearFilterChips();
+      updateAllStats();
+      renderClients();
+    }
+
+    function renderYearFilterChips() {
+      const container = document.getElementById('yearFilterChips');
+      const labelEl = document.getElementById('yearFilterActiveLabel');
+      if (!container) return;
+      const years = getAvailableYears();
+      if (yearFilter !== 'all' && !years.includes(yearFilter)) {
+        yearFilter = 'all';
+      }
+      if (labelEl) {
+        labelEl.textContent = yearFilter === 'all' ? 'Acumulado Total' : `Año ${yearFilter}`;
+      }
+      const options = [{ value: 'all', label: 'Todos los años' }, ...years.map(y => ({ value: y, label: y }))];
+      container.innerHTML = options.map(opt => `
+        <button type="button" class="chip ${yearFilter === opt.value ? 'active' : ''}" onclick="setYearFilter('${opt.value}')">${opt.label}</button>
+      `).join('');
+    }
+
     function updateAllStats() {
-      let totalDebe = 0, totalAbono = 0;
-      const byClient = {};
+      let globalByClient = {};
+      let filteredDebe = 0, filteredAbono = 0;
+      let filteredByClient = {};
+
       ledger.forEach(m => {
         const d = Number(m.debe) || 0;
         const a = Number(m.abono) || 0;
-        totalDebe += d;
-        totalAbono += a;
-        byClient[m.clientId] = (byClient[m.clientId] || 0) + (d - a);
+        globalByClient[m.clientId] = (globalByClient[m.clientId] || 0) + (d - a);
+
+        if (yearFilter === 'all' || (m.date || '').startsWith(yearFilter)) {
+          filteredDebe += d;
+          filteredAbono += a;
+          filteredByClient[m.clientId] = (filteredByClient[m.clientId] || 0) + (d - a);
+        }
       });
 
-      let activeReceivable = 0;
-      Object.values(byClient).forEach(s => {
-        if (s > 0) activeReceivable += s;
+      let globalReceivable = 0;
+      Object.values(globalByClient).forEach(s => {
+        if (s > 0) globalReceivable += s;
       });
 
-      document.getElementById('headerStats').textContent = `Cartera: ${formatCOP(activeReceivable)}`;
-      document.getElementById('kpiReceivable').textContent = formatCOP(activeReceivable);
-      document.getElementById('kpiPaid').textContent = formatCOP(totalAbono);
-      document.getElementById('kpiSold').textContent = formatCOP(totalDebe);
+      let filteredReceivable = 0;
+      Object.values(filteredByClient).forEach(s => {
+        if (s > 0) filteredReceivable += s;
+      });
+
+      document.getElementById('headerStats').textContent = `Cartera: ${formatCOP(globalReceivable)}`;
+      document.getElementById('kpiReceivable').textContent = formatCOP(filteredReceivable);
+      document.getElementById('kpiPaid').textContent = formatCOP(filteredAbono);
+      document.getElementById('kpiSold').textContent = formatCOP(filteredDebe);
     }
 
     function refreshClientsDatalist() {
@@ -1541,7 +1604,7 @@
       document.getElementById('tab-' + tab).classList.add('active');
       document.getElementById('nav-' + tab).classList.add('active');
       if (tab === 'catalog') renderCatalog();
-      if (tab === 'clients') renderClients();
+      if (tab === 'clients') { renderYearFilterChips(); updateAllStats(); renderClients(); }
       if (tab === 'pos') renderRecentLedger();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -2054,8 +2117,9 @@
 
       const enriched = clients.map(c => ({
         ...c,
-        stats: getClientSummary(c.id)
+        stats: getClientSummary(c.id, yearFilter)
       })).filter(c => {
+        if (yearFilter !== 'all' && c.stats.count === 0) return false;
         const matchesQ = c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q)) || (c.notes && c.notes.toLowerCase().includes(q));
         if (!matchesQ) return false;
         if (clientFilter === 'debt') return c.stats.saldo > 0;
@@ -2131,6 +2195,15 @@
         openClientModal(clientId);
       };
 
+      const clientYears = Array.from(new Set(
+        ledger.filter(m => m.clientId === clientId && m.date && m.date.length >= 4)
+              .map(m => m.date.slice(0, 4))
+      )).sort((a, b) => b.localeCompare(a));
+      const stmtYearSel = document.getElementById('stmtYearSelect');
+      stmtYearSel.innerHTML = `<option value="all">Todos los años</option>` +
+        clientYears.map(y => `<option value="${y}">${y}</option>`).join('');
+      stmtYearSel.value = (yearFilter !== 'all' && clientYears.includes(yearFilter)) ? yearFilter : 'all';
+
       document.getElementById('stmtFilterSelect').value = 'recent';
       refreshCurrentStatement();
       document.getElementById('statementModal').classList.add('open');
@@ -2139,6 +2212,7 @@
     function refreshCurrentStatement() {
       if (!activeStatementClientId) return;
       const filterMode = document.getElementById('stmtFilterSelect').value;
+      const stmtYear = document.getElementById('stmtYearSelect') ? document.getElementById('stmtYearSelect').value : 'all';
       const listEl = document.getElementById('stmtMovementsList');
 
       // Compute running balance chronologically first
@@ -2153,8 +2227,9 @@
       }).reverse();
 
       let filtered = withRunning;
-      if (filterMode === 'ventas') filtered = withRunning.filter(m => (Number(m.debe) || 0) > 0);
-      if (filterMode === 'abonos') filtered = withRunning.filter(m => (Number(m.abono) || 0) > 0);
+      if (stmtYear !== 'all') filtered = filtered.filter(m => (m.date || '').startsWith(stmtYear));
+      if (filterMode === 'ventas') filtered = filtered.filter(m => (Number(m.debe) || 0) > 0);
+      if (filterMode === 'abonos') filtered = filtered.filter(m => (Number(m.abono) || 0) > 0);
       if (filterMode === 'recent') filtered = filtered.slice(0, 40);
 
       if (filtered.length === 0) {
