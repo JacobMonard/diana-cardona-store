@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Diana Cardona Store" />
-  <title>Diana Cardona Store — Punto de Venta y Catálogo</title>
+  <title>Diana Cardona Store — POS, Clientes y Cartera</title>
   <style>
     :root {
       --primary: #4E342E;
@@ -25,6 +25,8 @@
       --danger-bg: #FFEBEE;
       --warning: #EF6C00;
       --warning-bg: #FFF3E0;
+      --info: #1565C0;
+      --info-bg: #E3F2FD;
       --shadow: 0 2px 8px rgba(78, 52, 46, 0.08);
       --radius: 14px;
     }
@@ -47,7 +49,7 @@
     .app-header {
       background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
       color: #fff;
-      padding: 16px 16px 14px;
+      padding: 14px 16px 12px;
       position: sticky;
       top: 0;
       z-index: 100;
@@ -58,27 +60,30 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .store-title {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
       letter-spacing: 0.4px;
     }
 
     .store-sub {
       margin: 2px 0 0;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       opacity: 0.88;
     }
 
     .badge-count {
       background: rgba(255,255,255,0.18);
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 600;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
     }
 
     /* Bottom Navigation */
@@ -98,14 +103,14 @@
       flex: 1;
       border: none;
       background: none;
-      padding: 10px 6px 12px;
+      padding: 9px 4px 11px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 3px;
       color: var(--muted);
-      font-size: 0.75rem;
-      font-weight: 600;
+      font-size: 0.72rem;
+      font-weight: 700;
       cursor: pointer;
       transition: color 0.2s;
     }
@@ -115,8 +120,8 @@
     }
 
     .nav-btn svg {
-      width: 22px;
-      height: 22px;
+      width: 21px;
+      height: 21px;
     }
 
     /* Containers */
@@ -152,6 +157,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     /* Inputs & Controls */
@@ -165,19 +171,22 @@
 
     input[type="text"],
     input[type="number"],
+    input[type="tel"],
+    input[type="date"],
+    textarea,
     select {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       color: var(--text);
       background: #FAFAFA;
       outline: none;
       transition: border-color 0.2s, background 0.2s;
     }
 
-    input:focus, select:focus {
+    input:focus, select:focus, textarea:focus {
       border-color: var(--accent);
       background: #fff;
     }
@@ -193,6 +202,44 @@
       grid-template-columns: 1fr 1fr 1fr;
       gap: 8px;
     }
+
+    /* KPI Summary Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .kpi-value {
+      display: block;
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin-top: 3px;
+      color: var(--primary);
+    }
+
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.success { color: var(--success); }
+    .kpi-value.info { color: var(--info); }
 
     /* Segmented Tariff Switch */
     .tariff-switch {
@@ -289,9 +336,9 @@
     /* Cart / Receipt Items */
     .cart-empty {
       text-align: center;
-      padding: 22px 10px;
+      padding: 20px 10px;
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
     .cart-item {
@@ -428,16 +475,16 @@
     /* Buttons */
     .btn {
       width: 100%;
-      padding: 12px;
+      padding: 11px 12px;
       border: none;
       border-radius: 12px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 7px;
       transition: transform 0.1s, opacity 0.2s;
     }
 
@@ -455,6 +502,11 @@
       color: #fff;
     }
 
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
     .btn-whatsapp {
       background: #25D366;
       color: #fff;
@@ -467,19 +519,19 @@
     }
 
     .btn-sm {
-      padding: 7px 11px;
-      font-size: 0.8rem;
+      padding: 7px 10px;
+      font-size: 0.78rem;
       border-radius: 9px;
       width: auto;
     }
 
-    /* Catalog List Items */
+    /* Filter Chips */
     .filter-chips {
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
     }
 
     .chip {
@@ -500,6 +552,157 @@
       border-color: var(--primary);
     }
 
+    /* Client Cards */
+    .client-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--border);
+    }
+
+    .client-card.has-debt {
+      border-left-color: var(--accent);
+    }
+
+    .client-card.has-credit {
+      border-left-color: var(--info);
+    }
+
+    .client-card.is-settled {
+      border-left-color: var(--success);
+    }
+
+    .cc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .cc-name {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    .cc-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .balance-badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .balance-badge.debt {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .balance-badge.credit {
+      background: var(--info-bg);
+      color: var(--info);
+    }
+
+    .balance-badge.settled {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .cc-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #FAF8F7;
+      padding: 7px 8px;
+      border-radius: 9px;
+      margin: 9px 0;
+      font-size: 0.74rem;
+    }
+
+    .cc-metrics span {
+      color: var(--muted);
+      display: block;
+      font-size: 0.67rem;
+    }
+
+    .cc-metrics strong {
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .cc-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+    }
+
+    /* Ledger / Statement Rows */
+    .mov-row {
+      border-bottom: 1px solid #F0ECE9;
+      padding: 9px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .mov-row:last-child {
+      border-bottom: none;
+    }
+
+    .mov-tag {
+      display: inline-block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+
+    .mov-tag.venta {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .mov-tag.abono {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .mov-tag.mixto {
+      background: var(--info-bg);
+      color: var(--info);
+    }
+
+    .mov-desc {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .mov-date {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .mov-amounts {
+      text-align: right;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Catalog List Items */
     .prod-card {
       background: #fff;
       border: 1px solid var(--border);
@@ -597,7 +800,7 @@
       align-items: center;
       justify-content: center;
       z-index: 300;
-      padding: 14px;
+      padding: 12px;
     }
 
     .modal-backdrop.open {
@@ -607,10 +810,10 @@
     .modal-box {
       background: #fff;
       width: 100%;
-      max-width: 460px;
+      max-width: 500px;
       border-radius: 16px;
-      padding: 18px;
-      max-height: 90vh;
+      padding: 16px;
+      max-height: 92vh;
       overflow-y: auto;
       box-shadow: 0 12px 32px rgba(0,0,0,0.25);
     }
@@ -622,18 +825,20 @@
       margin-bottom: 12px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
+      gap: 8px;
     }
 
     .modal-header h3 {
       margin: 0;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       color: var(--primary);
     }
 
     .close-modal {
       background: none;
       border: none;
-      font-size: 1.4rem;
+      font-size: 1.5rem;
+      line-height: 1;
       cursor: pointer;
       color: var(--muted);
     }
@@ -653,15 +858,27 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .hist-item:last-child {
       border-bottom: none;
     }
 
+    .client-saldo-pill {
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+    }
+
     .toast {
       position: fixed;
-      top: 74px;
+      top: 70px;
       left: 50%;
       transform: translateX(-50%);
       background: #263238;
@@ -675,6 +892,8 @@
       pointer-events: none;
       transition: opacity 0.25s;
       box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      text-align: center;
+      max-width: 90%;
     }
 
     .toast.show {
@@ -688,9 +907,9 @@
     <div class="header-top">
       <div>
         <h1 class="store-title">DIANA CARDONA STORE</h1>
-        <p class="store-sub">Catálogo & Recibos de Venta • Nequi 301 258 3366</p>
+        <p class="store-sub">Ventas, Cartera & Catálogo • Nequi 301 258 3366</p>
       </div>
-      <span class="badge-count" id="headerStats">45 refs</span>
+      <span class="badge-count" id="headerStats" onclick="switchTab('clients')">Cartera: $0</span>
     </div>
   </header>
 
@@ -700,13 +919,14 @@
   <main class="container tab-section active" id="tab-pos">
     <div class="card">
       <div class="card-title">
-        <span>🧾 Datos del Recibo</span>
-        <button class="btn btn-outline btn-sm" onclick="clearCurrentReceipt()">Limpiar todo</button>
+        <span>🧾 Nueva Venta / Recibo</span>
+        <button class="btn btn-outline btn-sm" onclick="clearCurrentReceipt()">Limpiar</button>
       </div>
-      <div class="row-2" style="margin-bottom: 10px;">
+      <div class="row-2" style="margin-bottom: 8px;">
         <div>
-          <label>Nombre de la Cliente</label>
-          <input type="text" id="clientName" placeholder="Ej: Laura Gómez" oninput="saveDraft()" />
+          <label>Clienta (elige o escribe nueva)</label>
+          <input type="text" id="clientName" list="clientsDatalist" placeholder="Ej: Daniela Cardona" oninput="onPosClientInput()" onchange="onPosClientInput()" />
+          <datalist id="clientsDatalist"></datalist>
         </div>
         <div>
           <label>Tarifa aplicada</label>
@@ -717,21 +937,24 @@
         </div>
       </div>
 
-      <div class="search-box">
+      <div class="client-saldo-pill" id="posClientBalanceBanner"></div>
+
+      <div class="search-box" style="margin-top: 8px;">
         <label>Buscar y agregar producto del catálogo</label>
         <input type="text" id="posSearchInput" placeholder="Escribe prenda, jean, body, splash..." oninput="renderPosSearch()" onfocus="renderPosSearch()" />
         <div class="search-results" id="posSearchResults"></div>
       </div>
 
-      <div style="margin-top: 8px; text-align: right;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="openCustomItemModal()">+ Agregar ítem manual</button>
+      <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="openQuickDepositModal()">💵 Solo Abono (sin prenda)</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openCustomItemModal()">+ Ítem manual</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-title">
         <span>🛍️ Prendas seleccionadas</span>
-        <span id="cartCountBadge" style="font-size:0.8rem; color:var(--muted);">0 ítems</span>
+        <span id="cartCountBadge" style="font-size:0.8rem; color:var(--muted);">0 prendas</span>
       </div>
 
       <div id="cartContainer">
@@ -756,7 +979,7 @@
             </div>
           </div>
           <div>
-            <label>Abono recibido ($)</label>
+            <label>Abono recibido hoy ($)</label>
             <input type="number" id="depositVal" placeholder="Ej: 50000" min="0" oninput="recalcTotals()" />
           </div>
         </div>
@@ -767,48 +990,85 @@
         </div>
 
         <div class="tot-row grand">
-          <span>TOTAL A PAGAR:</span>
+          <span>TOTAL VENTA:</span>
           <span id="lblTotal">$0</span>
         </div>
 
         <div class="tot-row" id="rowDeposit" style="display:none;">
-          <span>Abonado:</span>
+          <span>Abonado hoy:</span>
           <strong id="lblDeposit">$0</strong>
         </div>
 
         <div class="tot-row balance" id="rowBalance" style="display:none;">
-          <span>SALDO PENDIENTE:</span>
+          <span>SALDO ESTA VENTA:</span>
           <span id="lblBalance">$0</span>
         </div>
       </div>
 
       <div style="margin-top: 12px; display: grid; gap: 8px;">
-        <button type="button" class="btn btn-whatsapp" onclick="sendWhatsAppReceipt()">
-          📲 Enviar Recibo por WhatsApp
+        <button type="button" class="btn btn-accent" onclick="registerSaleToAccount()">
+          ✅ Guardar Venta en Estado de Cuenta
         </button>
         <div class="row-2">
-          <button type="button" class="btn btn-primary" onclick="generateImageReceipt()">
-            🖼️ Ver / Descargar Imagen
+          <button type="button" class="btn btn-whatsapp" onclick="sendWhatsAppReceipt()">
+            📲 WhatsApp Recibo
           </button>
-          <button type="button" class="btn btn-accent" onclick="saveReceiptToHistory()">
-            💾 Guardar en Historial
+          <button type="button" class="btn btn-primary" onclick="generateImageReceipt()">
+            🖼️ Imagen PNG
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Historial reciente -->
+    <!-- Últimos movimientos registrados -->
     <div class="card">
       <div class="card-title">
-        <span>🕒 Últimos Recibos Guardados</span>
+        <span>🕒 Últimos Movimientos en Cuenta</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="switchTab('clients')">Ver Cartera</button>
       </div>
-      <div id="historyContainer">
-        <div class="cart-empty" style="padding:10px;">No hay recibos guardados todavía.</div>
+      <div id="recentLedgerContainer">
+        <div class="cart-empty" style="padding:10px;">Aún no hay movimientos cargados.</div>
       </div>
     </div>
   </main>
 
-  <!-- TAB 2: CATÁLOGO Y PRECIOS -->
+  <!-- TAB 2: CLIENTES Y CARTERA -->
+  <main class="container tab-section" id="tab-clients">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Por Cobrar</span>
+        <span class="kpi-value accent" id="kpiReceivable">$0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Abonado</span>
+        <span class="kpi-value success" id="kpiPaid">$0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Vendido</span>
+        <span class="kpi-value" id="kpiSold">$0</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📒 Clientes y Estados de Cuenta</span>
+        <button type="button" class="btn btn-accent btn-sm" onclick="openClientModal()">+ Nueva Clienta</button>
+      </div>
+
+      <input type="text" id="clientSearchInput" placeholder="🔍 Buscar clienta por nombre o teléfono..." oninput="renderClients()" style="margin-bottom: 10px;" />
+
+      <div class="filter-chips">
+        <button class="chip active" onclick="setClientFilter('debt', this)">Con Saldo Pendiente</button>
+        <button class="chip" onclick="setClientFilter('all', this)">Todas</button>
+        <button class="chip" onclick="setClientFilter('settled', this)">Al Día ($0)</button>
+        <button class="chip" onclick="setClientFilter('credit', this)">Saldo a Favor</button>
+      </div>
+    </div>
+
+    <div id="clientsListContainer"></div>
+  </main>
+
+  <!-- TAB 3: CATÁLOGO Y PRECIOS -->
   <main class="container tab-section" id="tab-catalog">
     <div class="card">
       <div class="card-title">
@@ -828,13 +1088,13 @@
     <div id="catalogListContainer"></div>
 
     <div class="card">
-      <div class="card-title"><span>⚙️ Respaldo de Datos</span></div>
+      <div class="card-title"><span>⚙️ Respaldo y Migración Excel / JSON</span></div>
       <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-        Todos los cambios se guardan automáticamente en este celular. Puedes descargar una copia de seguridad o restaurarla cuando quieras.
+        Todo se guarda automáticamente en este celular. Usa <strong>Restaurar Respaldo</strong> para cargar el archivo JSON migrado desde Excel o una copia de seguridad.
       </p>
       <div class="row-2">
         <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="exportBackup()">⬇️ Exportar Respaldo</button>
-        <label class="btn btn-outline btn-sm" style="width:100%; margin:0; cursor:pointer;">
+        <label class="btn btn-accent btn-sm" style="width:100%; margin:0; cursor:pointer;">
           ⬆️ Restaurar Respaldo
           <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
         </label>
@@ -850,13 +1110,117 @@
       </svg>
       <span>Recibo / Venta</span>
     </button>
+    <button class="nav-btn" id="nav-clients" onclick="switchTab('clients')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+      <span>Clientes & Cartera</span>
+    </button>
     <button class="nav-btn" id="nav-catalog" onclick="switchTab('catalog')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
       </svg>
-      <span>Catálogo & Precios</span>
+      <span>Catálogo</span>
     </button>
   </nav>
+
+  <!-- MODAL: DETALLE / ESTADO DE CUENTA DE CLIENTA -->
+  <div class="modal-backdrop" id="statementModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="stmtClientName">Estado de Cuenta</h3>
+          <div id="stmtClientMeta" style="font-size:0.75rem; color:var(--muted);"></div>
+        </div>
+        <button class="close-modal" onclick="closeModal('statementModal')">&times;</button>
+      </div>
+
+      <div class="cc-metrics" id="stmtSummaryBox" style="margin-top:0;"></div>
+
+      <div class="row-2" style="margin-bottom: 10px;">
+        <button type="button" class="btn btn-success btn-sm" style="width:100%;" id="btnStmtAddDeposit">💵 Registrar Abono</button>
+        <button type="button" class="btn btn-whatsapp btn-sm" style="width:100%;" id="btnStmtWhatsApp">📲 Enviar Estado WA</button>
+      </div>
+      <div class="row-2" style="margin-bottom: 12px;">
+        <button type="button" class="btn btn-accent btn-sm" style="width:100%;" id="btnStmtNewSale">🛍️ Nueva Venta</button>
+        <button type="button" class="btn btn-outline btn-sm" style="width:100%;" id="btnStmtEditClient">✏️ Editar Datos</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:0.84rem; color:var(--primary);">Historial de Movimientos</strong>
+        <select id="stmtFilterSelect" style="width:auto; padding:4px 8px; font-size:0.78rem;" onchange="refreshCurrentStatement()">
+          <option value="recent">Últimos 40 movimientos</option>
+          <option value="all">Todo el historial</option>
+          <option value="ventas">Solo Ventas / Cargos</option>
+          <option value="abonos">Solo Abonos</option>
+        </select>
+      </div>
+
+      <div id="stmtMovementsList" style="border-top:1px solid var(--border); max-height:46vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTRAR ABONO RÁPIDO -->
+  <div class="modal-backdrop" id="depositModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>💵 Registrar Abono a Cuenta</h3>
+        <button class="close-modal" onclick="closeModal('depositModal')">&times;</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>Clienta *</label>
+        <input type="text" id="depClientInput" list="clientsDatalist" placeholder="Selecciona o escribe el nombre" oninput="updateDepositModalPreview()" />
+        <div id="depCurrentBalanceInfo" style="font-size:0.78rem; color:var(--accent); font-weight:700; margin-top:4px;"></div>
+      </div>
+      <div class="row-2" style="margin-bottom:10px;">
+        <div>
+          <label>Valor del Abono ($) *</label>
+          <input type="number" id="depAmountInput" placeholder="Ej: 100000" min="1" oninput="updateDepositModalPreview()" />
+        </div>
+        <div>
+          <label>Fecha *</label>
+          <input type="date" id="depDateInput" />
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>Nota / Medio de pago</label>
+        <input type="text" id="depNoteInput" placeholder="Ej: Abono Nequi, efectivo, transferencia..." value="Abono recibido" />
+      </div>
+      <div id="depNewBalancePreview" style="background:#FAF7F5; padding:9px 12px; border-radius:10px; font-size:0.84rem; font-weight:700; margin-bottom:12px; display:none;"></div>
+      <div style="display:grid; gap:8px;">
+        <button type="button" class="btn btn-success" onclick="saveQuickDeposit(false)">✅ Guardar Abono</button>
+        <button type="button" class="btn btn-whatsapp" onclick="saveQuickDeposit(true)">📲 Guardar y Enviar Comprobante WA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR CLIENTA -->
+  <div class="modal-backdrop" id="clientModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="clientModalTitle">Nueva Clienta</h3>
+        <button class="close-modal" onclick="closeModal('clientModal')">&times;</button>
+      </div>
+      <input type="hidden" id="editClientId" />
+      <div style="margin-bottom:10px;">
+        <label>Nombre completo *</label>
+        <input type="text" id="cliNameInput" placeholder="Ej: Laura Gómez" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>Celular / WhatsApp (opcional, 10 dígitos)</label>
+        <input type="tel" id="cliPhoneInput" placeholder="Ej: 3001234567" />
+      </div>
+      <div style="margin-bottom:10px;" id="cliInitialBalanceGroup">
+        <label>Saldo inicial pendiente ($) — opcional</label>
+        <input type="number" id="cliInitialBalanceInput" placeholder="0" min="0" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label>Notas (talla habitual, dirección, ciudad...)</label>
+        <input type="text" id="cliNotesInput" placeholder="Ej: Talla M, compra al por mayor" />
+      </div>
+      <button type="button" class="btn btn-primary" onclick="saveClient()">Guardar Clienta</button>
+    </div>
+  </div>
 
   <!-- MODAL: AGREGAR / EDITAR PRODUCTO -->
   <div class="modal-backdrop" id="productModal">
@@ -953,48 +1317,106 @@
       CATALOG: 'dcs_catalog_v2',
       CART: 'dcs_cart_v2',
       HISTORY: 'dcs_history_v2',
-      DRAFT: 'dcs_draft_v2'
+      DRAFT: 'dcs_draft_v2',
+      CLIENTS: 'dcs_clients_v3',
+      LEDGER: 'dcs_ledger_v3'
     };
 
     let catalog = [];
     let cart = [];
-    let historyList = [];
-    let currentTariff = 'retail'; // 'retail' | 'wholesale'
+    let clients = [];
+    let ledger = [];
+    let currentTariff = 'retail';
     let catalogFilter = 'all';
+    let clientFilter = 'debt';
+    let activeStatementClientId = null;
 
     function formatCOP(num) {
       const n = Math.round(Number(num) || 0);
+      if (n < 0) return '-$' + Math.abs(n).toLocaleString('es-CO');
       return '$' + n.toLocaleString('es-CO');
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return 'Sin fecha';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function normalizePhoneCO(raw) {
+      const digits = (raw || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.length === 10) return '57' + digits;
+      return digits;
+    }
+
+    function slugifyName(name) {
+      return 'cli-' + name.toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2400);
+      setTimeout(() => t.classList.remove('show'), 2500);
     }
 
     function initApp() {
-      const savedCat = localStorage.getItem(STORAGE_KEYS.CATALOG);
-      if (savedCat) {
+      try {
+        const savedCat = localStorage.getItem(STORAGE_KEYS.CATALOG);
+        catalog = savedCat ? JSON.parse(savedCat) : [...DEFAULT_CATALOG];
+        if (!savedCat) saveCatalog();
+      } catch (e) { catalog = [...DEFAULT_CATALOG]; }
+
+      try {
+        const savedCart = localStorage.getItem(STORAGE_KEYS.CART);
+        cart = savedCart ? JSON.parse(savedCart) : [];
+      } catch (e) { cart = []; }
+
+      try {
+        const savedClients = localStorage.getItem(STORAGE_KEYS.CLIENTS);
+        clients = savedClients ? JSON.parse(savedClients) : [];
+      } catch (e) { clients = []; }
+
+      try {
+        const savedLedger = localStorage.getItem(STORAGE_KEYS.LEDGER);
+        ledger = savedLedger ? JSON.parse(savedLedger) : [];
+      } catch (e) { ledger = []; }
+
+      // Migrate legacy dcs_history_v2 if v3 ledger is still empty
+      if (ledger.length === 0) {
         try {
-          catalog = JSON.parse(savedCat);
-        } catch (e) {
-          catalog = [...DEFAULT_CATALOG];
-        }
-      } else {
-        catalog = [...DEFAULT_CATALOG];
-        saveCatalog();
-      }
-
-      const savedCart = localStorage.getItem(STORAGE_KEYS.CART);
-      if (savedCart) {
-        try { cart = JSON.parse(savedCart); } catch (e) { cart = []; }
-      }
-
-      const savedHist = localStorage.getItem(STORAGE_KEYS.HISTORY);
-      if (savedHist) {
-        try { historyList = JSON.parse(savedHist); } catch (e) { historyList = []; }
+          const legacyHist = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+          if (Array.isArray(legacyHist) && legacyHist.length > 0) {
+            legacyHist.forEach(rec => {
+              const cObj = ensureClientExists(rec.client || 'Cliente');
+              const dep = Number(rec.depositVal) || 0;
+              const tot = Number(rec.total) || 0;
+              const desc = (rec.items || []).map(i => `${i.qty}x ${i.name}`).join(', ') || 'Venta';
+              ledger.push({
+                id: rec.id || ('mov-' + Date.now() + Math.random()),
+                clientId: cObj.id,
+                clientName: cObj.name,
+                date: todayISO(),
+                type: dep > 0 ? 'MIXTO' : 'VENTA',
+                description: desc,
+                debe: tot,
+                abono: dep,
+                items: rec.items || []
+              });
+            });
+            saveClientsAndLedger();
+          }
+        } catch (e) {}
       }
 
       const savedDraft = localStorage.getItem(STORAGE_KEYS.DRAFT);
@@ -1009,10 +1431,13 @@
         } catch (e) {}
       }
 
-      updateHeaderStats();
+      refreshClientsDatalist();
+      updateAllStats();
       renderCart();
+      renderRecentLedger();
+      renderClients();
       renderCatalog();
-      renderHistory();
+      onPosClientInput();
 
       document.addEventListener('click', (e) => {
         if (!e.target.closest('.search-box')) {
@@ -1023,11 +1448,17 @@
 
     function saveCatalog() {
       localStorage.setItem(STORAGE_KEYS.CATALOG, JSON.stringify(catalog));
-      updateHeaderStats();
     }
 
     function saveCart() {
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
+    }
+
+    function saveClientsAndLedger() {
+      localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
+      localStorage.setItem(STORAGE_KEYS.LEDGER, JSON.stringify(ledger));
+      refreshClientsDatalist();
+      updateAllStats();
     }
 
     function saveDraft() {
@@ -1041,9 +1472,67 @@
       localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
     }
 
-    function updateHeaderStats() {
-      const avail = catalog.filter(p => !p.soldOut).length;
-      document.getElementById('headerStats').textContent = `${avail}/${catalog.length} disp.`;
+    function findClientByName(name) {
+      const q = (name || '').trim().toLowerCase();
+      if (!q) return null;
+      return clients.find(c => c.name.trim().toLowerCase() === q) || null;
+    }
+
+    function ensureClientExists(name) {
+      const clean = (name || '').trim().replace(/\s+/g, ' ') || 'Cliente General';
+      let existing = findClientByName(clean);
+      if (existing) return existing;
+      const newClient = {
+        id: slugifyName(clean) + '-' + String(Date.now()).slice(-4),
+        name: clean,
+        phone: '',
+        notes: '',
+        createdAt: todayISO()
+      };
+      clients.push(newClient);
+      return newClient;
+    }
+
+    function getClientSummary(clientId) {
+      let debe = 0, abono = 0, count = 0, lastDate = '';
+      for (let i = 0; i < ledger.length; i++) {
+        const m = ledger[i];
+        if (m.clientId === clientId) {
+          debe += Number(m.debe) || 0;
+          abono += Number(m.abono) || 0;
+          count++;
+          if (m.date && m.date > lastDate) lastDate = m.date;
+        }
+      }
+      return { debe, abono, saldo: debe - abono, count, lastDate };
+    }
+
+    function updateAllStats() {
+      let totalDebe = 0, totalAbono = 0;
+      const byClient = {};
+      ledger.forEach(m => {
+        const d = Number(m.debe) || 0;
+        const a = Number(m.abono) || 0;
+        totalDebe += d;
+        totalAbono += a;
+        byClient[m.clientId] = (byClient[m.clientId] || 0) + (d - a);
+      });
+
+      let activeReceivable = 0;
+      Object.values(byClient).forEach(s => {
+        if (s > 0) activeReceivable += s;
+      });
+
+      document.getElementById('headerStats').textContent = `Cartera: ${formatCOP(activeReceivable)}`;
+      document.getElementById('kpiReceivable').textContent = formatCOP(activeReceivable);
+      document.getElementById('kpiPaid').textContent = formatCOP(totalAbono);
+      document.getElementById('kpiSold').textContent = formatCOP(totalDebe);
+    }
+
+    function refreshClientsDatalist() {
+      const dl = document.getElementById('clientsDatalist');
+      const sorted = [...clients].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      dl.innerHTML = sorted.map(c => `<option value="${c.name}"></option>`).join('');
     }
 
     function switchTab(tab) {
@@ -1052,9 +1541,38 @@
       document.getElementById('tab-' + tab).classList.add('active');
       document.getElementById('nav-' + tab).classList.add('active');
       if (tab === 'catalog') renderCatalog();
+      if (tab === 'clients') renderClients();
+      if (tab === 'pos') renderRecentLedger();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // --- POS & RECEIPT LOGIC ---
+    function onPosClientInput() {
+      saveDraft();
+      const name = document.getElementById('clientName').value.trim();
+      const banner = document.getElementById('posClientBalanceBanner');
+      const cli = findClientByName(name);
+      if (!cli) {
+        banner.style.display = 'none';
+        return;
+      }
+      const st = getClientSummary(cli.id);
+      banner.style.display = 'flex';
+      if (st.saldo > 0) {
+        banner.style.background = 'var(--accent-soft)';
+        banner.style.color = 'var(--accent)';
+        banner.innerHTML = `<span>Saldo anterior pendiente de ${cli.name}:</span><strong>${formatCOP(st.saldo)}</strong>`;
+      } else if (st.saldo < 0) {
+        banner.style.background = 'var(--info-bg)';
+        banner.style.color = 'var(--info)';
+        banner.innerHTML = `<span>Saldo a favor de ${cli.name}:</span><strong>${formatCOP(Math.abs(st.saldo))}</strong>`;
+      } else {
+        banner.style.background = 'var(--success-bg)';
+        banner.style.color = 'var(--success)';
+        banner.innerHTML = `<span>${cli.name} está al día</span><strong>Saldo: $0</strong>`;
+      }
+    }
+
     function setTariff(tariff, updatePrices = true) {
       currentTariff = tariff;
       document.getElementById('btnTariffDetal').classList.toggle('active', tariff === 'retail');
@@ -1269,7 +1787,7 @@
           rowBal.innerHTML = `<span>ESTADO:</span><span>✅ PAGADO EN SU TOTALIDAD</span>`;
         } else {
           rowBal.className = 'tot-row balance';
-          rowBal.innerHTML = `<span>SALDO PENDIENTE:</span><span>${formatCOP(balance)}</span>`;
+          rowBal.innerHTML = `<span>SALDO ESTA VENTA:</span><span>${formatCOP(balance)}</span>`;
         }
       } else {
         rowDep.style.display = 'none';
@@ -1279,16 +1797,80 @@
       saveDraft();
     }
 
-    function clearCurrentReceipt() {
-      if (cart.length === 0 && !document.getElementById('clientName').value) return;
+    function clearCurrentReceipt(silent = false) {
       cart = [];
       document.getElementById('clientName').value = '';
       document.getElementById('discountVal').value = '';
       document.getElementById('depositVal').value = '';
+      document.getElementById('posClientBalanceBanner').style.display = 'none';
       saveCart();
       saveDraft();
       renderCart();
-      showToast('Recibo limpiado');
+      if (!silent) showToast('Recibo limpiado');
+    }
+
+    function registerSaleToAccount() {
+      if (cart.length === 0) {
+        showToast('Agrega al menos una prenda primero');
+        return;
+      }
+      const rawName = document.getElementById('clientName').value.trim();
+      if (!rawName) {
+        showToast('Escribe el nombre de la clienta para guardar en su cuenta');
+        document.getElementById('clientName').focus();
+        return;
+      }
+
+      const clientObj = ensureClientExists(rawName);
+      const { subtotal, discountAmount, total, deposit, balance } = getCalculation();
+      const descParts = cart.map(i => `${i.qty}x ${i.name} (${formatCOP(i.price)})`);
+      if (discountAmount > 0) descParts.push(`Desc: -${formatCOP(discountAmount)}`);
+
+      const mov = {
+        id: 'mov-' + Date.now(),
+        clientId: clientObj.id,
+        clientName: clientObj.name,
+        date: todayISO(),
+        type: deposit > 0 ? 'MIXTO' : 'VENTA',
+        description: descParts.join(' • '),
+        debe: total,
+        abono: deposit,
+        items: JSON.parse(JSON.stringify(cart))
+      };
+
+      ledger.unshift(mov);
+      saveClientsAndLedger();
+      renderRecentLedger();
+      renderClients();
+
+      const updatedStats = getClientSummary(clientObj.id);
+      clearCurrentReceipt(true);
+      showToast(`✅ Guardado en cuenta de ${clientObj.name} (Saldo: ${formatCOP(updatedStats.saldo)})`);
+    }
+
+    function renderRecentLedger() {
+      const container = document.getElementById('recentLedgerContainer');
+      if (ledger.length === 0) {
+        container.innerHTML = `<div class="cart-empty" style="padding:10px;">Aún no hay movimientos registrados.</div>`;
+        return;
+      }
+      const recent = [...ledger].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 12);
+      container.innerHTML = recent.map(m => {
+        const tagClass = m.type === 'ABONO' ? 'abono' : (m.type === 'MIXTO' ? 'mixto' : 'venta');
+        return `
+          <div class="mov-row" onclick="openStatementModal('${m.clientId}')" style="cursor:pointer;">
+            <div>
+              <div><span class="mov-tag ${tagClass}">${m.type}</span> <strong style="font-size:0.86rem;">${m.clientName}</strong></div>
+              <div class="mov-desc">${m.description}</div>
+              <div class="mov-date">${formatShortDate(m.date)}</div>
+            </div>
+            <div class="mov-amounts">
+              ${m.debe > 0 ? `<div style="color:var(--accent); font-weight:800; font-size:0.86rem;">+${formatCOP(m.debe)}</div>` : ''}
+              ${m.abono > 0 ? `<div style="color:var(--success); font-weight:800; font-size:0.86rem;">-${formatCOP(m.abono)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function sendWhatsAppReceipt() {
@@ -1297,6 +1879,8 @@
         return;
       }
       const client = document.getElementById('clientName').value.trim() || 'Cliente';
+      const cliObj = findClientByName(client);
+      const prevSaldo = cliObj ? getClientSummary(cliObj.id).saldo : 0;
       const today = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
       const { subtotal, discountAmount, total, deposit, balance } = getCalculation();
 
@@ -1316,11 +1900,17 @@
       if (discountAmount > 0) {
         lines.push(`Descuento: -${formatCOP(discountAmount)}`);
       }
-      lines.push(`*TOTAL A PAGAR: ${formatCOP(total)}*`);
+      lines.push(`*TOTAL VENTA: ${formatCOP(total)}*`);
 
       if (deposit > 0) {
         lines.push(`Abono recibido: ${formatCOP(deposit)}`);
-        lines.push(balance === 0 ? `Estado: *PAGADO* ✅` : `*SALDO PENDIENTE: ${formatCOP(balance)}*`);
+        lines.push(balance === 0 ? `Estado compra: *PAGADO* ✅` : `Saldo esta compra: *${formatCOP(balance)}*`);
+      }
+
+      if (prevSaldo !== 0) {
+        const nuevoSaldoTotal = prevSaldo + balance;
+        lines.push(`Saldo anterior: ${formatCOP(prevSaldo)}`);
+        lines.push(`*NUEVO SALDO TOTAL: ${formatCOP(nuevoSaldoTotal)}*`);
       }
 
       lines.push(``);
@@ -1328,8 +1918,10 @@
       lines.push(`Titular: Diana Marcela Cardona`);
       lines.push(`¡Gracias por tu compra! ✨`);
 
+      const phone = cliObj ? normalizePhoneCO(cliObj.phone) : '';
       const text = encodeURIComponent(lines.join('\n'));
-      window.open(`https://wa.me/?text=${text}`, '_blank');
+      const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank');
     }
 
     function generateImageReceipt() {
@@ -1351,11 +1943,9 @@
       canvas.width = width;
       canvas.height = height;
 
-      // Background
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, width, height);
 
-      // Header Banner
       ctx.fillStyle = '#4E342E';
       ctx.fillRect(0, 0, width, 125);
 
@@ -1368,7 +1958,6 @@
       ctx.fillText('NIT: 1.118.285.329-1  •  Cel / Nequi: 301 258 3366', 36, 86);
       ctx.fillText('COMPROBANTE DE COMPRA', 36, 112);
 
-      // Client & Date
       ctx.fillStyle = '#263238';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText(`Cliente: ${client}`, 36, 168);
@@ -1377,7 +1966,6 @@
       ctx.font = '18px sans-serif';
       ctx.fillText(`Fecha: ${today}`, 36, 196);
 
-      // Table Header
       let y = 225;
       ctx.fillStyle = '#EFEBE9';
       ctx.fillRect(36, y, width - 72, 38);
@@ -1437,7 +2025,6 @@
         ctx.fillText(balance === 0 ? 'ESTADO: PAGADO EN SU TOTALIDAD' : `SALDO PENDIENTE: ${formatCOP(balance)}`, width - 48, y);
       }
 
-      // Footer
       ctx.textAlign = 'center';
       ctx.fillStyle = '#607D8B';
       ctx.font = '16px sans-serif';
@@ -1453,75 +2040,398 @@
       document.getElementById('imageModal').classList.add('open');
     }
 
-    function saveReceiptToHistory() {
-      if (cart.length === 0) {
-        showToast('No hay productos en el recibo');
+    // --- CLIENTS & CARTERA MANAGEMENT ---
+    function setClientFilter(filter, btn) {
+      clientFilter = filter;
+      document.querySelectorAll('#tab-clients .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderClients();
+    }
+
+    function renderClients() {
+      const q = document.getElementById('clientSearchInput').value.trim().toLowerCase();
+      const container = document.getElementById('clientsListContainer');
+
+      const enriched = clients.map(c => ({
+        ...c,
+        stats: getClientSummary(c.id)
+      })).filter(c => {
+        const matchesQ = c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q)) || (c.notes && c.notes.toLowerCase().includes(q));
+        if (!matchesQ) return false;
+        if (clientFilter === 'debt') return c.stats.saldo > 0;
+        if (clientFilter === 'settled') return c.stats.saldo === 0;
+        if (clientFilter === 'credit') return c.stats.saldo < 0;
+        return true;
+      });
+
+      enriched.sort((a, b) => b.stats.saldo - a.stats.saldo);
+
+      if (enriched.length === 0) {
+        container.innerHTML = `<div class="card cart-empty">No hay clientas en esta vista. Si aún no has cargado el archivo migrado de Excel, ve a <strong>Catálogo → Restaurar Respaldo</strong>.</div>`;
         return;
       }
-      const client = document.getElementById('clientName').value.trim() || 'Cliente';
-      const { subtotal, discountAmount, total, deposit, balance } = getCalculation();
-      const record = {
-        id: 'rec-' + Date.now(),
-        date: new Date().toLocaleString('es-CO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
-        client,
-        items: JSON.parse(JSON.stringify(cart)),
-        discountVal: document.getElementById('discountVal').value,
-        discountType: document.getElementById('discountType').value,
-        depositVal: document.getElementById('depositVal').value,
-        total,
-        balance
+
+      container.innerHTML = enriched.map(c => {
+        const s = c.stats.saldo;
+        const cardClass = s > 0 ? 'has-debt' : (s < 0 ? 'has-credit' : 'is-settled');
+        const badgeClass = s > 0 ? 'debt' : (s < 0 ? 'credit' : 'settled');
+        const badgeText = s > 0 ? `Debe: ${formatCOP(s)}` : (s < 0 ? `A favor: ${formatCOP(Math.abs(s))}` : 'Al día $0');
+        return `
+          <div class="client-card ${cardClass}">
+            <div class="cc-top" onclick="openStatementModal('${c.id}')" style="cursor:pointer;">
+              <div>
+                <div class="cc-name">${c.name}</div>
+                <div class="cc-meta">${c.stats.count} movs • Último: ${formatShortDate(c.stats.lastDate)}${c.phone ? ' • 📞 ' + c.phone : ''}</div>
+              </div>
+              <span class="balance-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="cc-metrics" onclick="openStatementModal('${c.id}')" style="cursor:pointer;">
+              <div><span>Total Debe</span><strong>${formatCOP(c.stats.debe)}</strong></div>
+              <div><span>Total Abonado</span><strong style="color:var(--success);">${formatCOP(c.stats.abono)}</strong></div>
+              <div><span>Saldo Actual</span><strong style="color:${s > 0 ? 'var(--accent)' : 'var(--primary)'};">${formatCOP(s)}</strong></div>
+            </div>
+            <div class="cc-actions">
+              <button type="button" class="btn btn-success btn-sm" style="width:100%;" onclick="openQuickDepositModal('${c.id}')">💵 Abono</button>
+              <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="openStatementModal('${c.id}')">📄 Estado Cuenta</button>
+              <button type="button" class="btn btn-whatsapp btn-sm" onclick="shareClientStatementWhatsApp('${c.id}')">📲 WA</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openStatementModal(clientId) {
+      const cli = clients.find(c => c.id === clientId);
+      if (!cli) return;
+      activeStatementClientId = clientId;
+      const st = getClientSummary(clientId);
+
+      document.getElementById('stmtClientName').textContent = cli.name;
+      document.getElementById('stmtClientMeta').textContent = `${st.count} movimientos • Tel: ${cli.phone || 'Sin registrar'}${cli.notes ? ' • ' + cli.notes : ''}`;
+
+      document.getElementById('stmtSummaryBox').innerHTML = `
+        <div><span>Total Vendido</span><strong>${formatCOP(st.debe)}</strong></div>
+        <div><span>Total Abonado</span><strong style="color:var(--success);">${formatCOP(st.abono)}</strong></div>
+        <div><span>Saldo Pendiente</span><strong style="color:${st.saldo > 0 ? 'var(--accent)' : 'var(--success)'};">${formatCOP(st.saldo)}</strong></div>
+      `;
+
+      document.getElementById('btnStmtAddDeposit').onclick = () => {
+        closeModal('statementModal');
+        openQuickDepositModal(clientId);
       };
-      historyList.unshift(record);
-      if (historyList.length > 25) historyList.pop();
-      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList));
-      renderHistory();
-      showToast('Recibo guardado en historial ✅');
+      document.getElementById('btnStmtWhatsApp').onclick = () => shareClientStatementWhatsApp(clientId);
+      document.getElementById('btnStmtNewSale').onclick = () => {
+        closeModal('statementModal');
+        document.getElementById('clientName').value = cli.name;
+        onPosClientInput();
+        switchTab('pos');
+      };
+      document.getElementById('btnStmtEditClient').onclick = () => {
+        closeModal('statementModal');
+        openClientModal(clientId);
+      };
+
+      document.getElementById('stmtFilterSelect').value = 'recent';
+      refreshCurrentStatement();
+      document.getElementById('statementModal').classList.add('open');
     }
 
-    function renderHistory() {
-      const container = document.getElementById('historyContainer');
-      if (historyList.length === 0) {
-        container.innerHTML = `<div class="cart-empty" style="padding:10px;">No hay recibos guardados todavía.</div>`;
+    function refreshCurrentStatement() {
+      if (!activeStatementClientId) return;
+      const filterMode = document.getElementById('stmtFilterSelect').value;
+      const listEl = document.getElementById('stmtMovementsList');
+
+      // Compute running balance chronologically first
+      const chronological = ledger
+        .filter(m => m.clientId === activeStatementClientId)
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      let running = 0;
+      const withRunning = chronological.map(m => {
+        running += (Number(m.debe) || 0) - (Number(m.abono) || 0);
+        return { ...m, runningBalance: running };
+      }).reverse();
+
+      let filtered = withRunning;
+      if (filterMode === 'ventas') filtered = withRunning.filter(m => (Number(m.debe) || 0) > 0);
+      if (filterMode === 'abonos') filtered = withRunning.filter(m => (Number(m.abono) || 0) > 0);
+      if (filterMode === 'recent') filtered = filtered.slice(0, 40);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="cart-empty">No hay movimientos en este filtro.</div>`;
         return;
       }
-      container.innerHTML = historyList.map(rec => `
-        <div class="hist-item">
-          <div>
-            <strong style="font-size:0.9rem;">${rec.client}</strong>
-            <div style="font-size:0.75rem; color:var(--muted);">${rec.date} • ${rec.items.length} refs • Total: <strong>${formatCOP(rec.total)}</strong></div>
+
+      listEl.innerHTML = filtered.map(m => {
+        const tagClass = m.type === 'ABONO' ? 'abono' : (m.type === 'MIXTO' ? 'mixto' : 'venta');
+        return `
+          <div class="mov-row">
+            <div style="flex:1;">
+              <div><span class="mov-tag ${tagClass}">${m.type}</span> <span class="mov-date">${formatShortDate(m.date)}</span></div>
+              <div class="mov-desc">${m.description}</div>
+              <div style="font-size:0.71rem; color:var(--muted); margin-top:2px;">Saldo tras mov.: <strong>${formatCOP(m.runningBalance)}</strong></div>
+            </div>
+            <div class="mov-amounts">
+              ${m.debe > 0 ? `<div style="color:var(--accent); font-weight:800; font-size:0.84rem;">Debe: ${formatCOP(m.debe)}</div>` : ''}
+              ${m.abono > 0 ? `<div style="color:var(--success); font-weight:800; font-size:0.84rem;">Abona: ${formatCOP(m.abono)}</div>` : ''}
+              <button type="button" style="border:none; background:none; color:#B0BEC5; font-size:0.75rem; cursor:pointer; margin-top:3px;" onclick="deleteMovement('${m.id}')">Eliminar</button>
+            </div>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="loadHistoryReceipt('${rec.id}')">Cargar</button>
-            <button type="button" class="btn-remove" onclick="deleteHistoryReceipt('${rec.id}')">&times;</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
-    function loadHistoryReceipt(id) {
-      const rec = historyList.find(r => r.id === id);
-      if (!rec) return;
-      document.getElementById('clientName').value = rec.client;
-      document.getElementById('discountVal').value = rec.discountVal || '';
-      document.getElementById('discountType').value = rec.discountType || 'amount';
-      document.getElementById('depositVal').value = rec.depositVal || '';
-      cart = JSON.parse(JSON.stringify(rec.items));
-      saveCart();
-      renderCart();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`Recibo de ${rec.client} cargado`);
+    function deleteMovement(movId) {
+      if (!confirm('¿Eliminar este movimiento del estado de cuenta?')) return;
+      ledger = ledger.filter(m => m.id !== movId);
+      saveClientsAndLedger();
+      renderRecentLedger();
+      renderClients();
+      if (activeStatementClientId) {
+        openStatementModal(activeStatementClientId);
+      }
+      showToast('Movimiento eliminado');
     }
 
-    function deleteHistoryReceipt(id) {
-      historyList = historyList.filter(r => r.id !== id);
-      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList));
-      renderHistory();
+    function shareClientStatementWhatsApp(clientId) {
+      const cli = clients.find(c => c.id === clientId);
+      if (!cli) return;
+      const st = getClientSummary(clientId);
+      const recent = ledger
+        .filter(m => m.clientId === clientId)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        .slice(0, 8);
+
+      const today = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+      let lines = [
+        `*ESTADO DE CUENTA — DIANA CARDONA STORE* 📒`,
+        `Corte: ${today}`,
+        `Clienta: *${cli.name}*`,
+        `--------------------------------`,
+        `Total compras / cargos: ${formatCOP(st.debe)}`,
+        `Total abonado: ${formatCOP(st.abono)}`,
+        st.saldo > 0
+          ? `*SALDO PENDIENTE: ${formatCOP(st.saldo)}*`
+          : (st.saldo < 0 ? `*SALDO A FAVOR: ${formatCOP(Math.abs(st.saldo))}*` : `*ESTADO: AL DÍA ($0)* ✅`),
+        `--------------------------------`,
+        `*Últimos movimientos:*`
+      ];
+
+      recent.forEach(m => {
+        const f = formatShortDate(m.date);
+        if (m.debe > 0 && m.abono > 0) {
+          lines.push(`• ${f} | Compra ${formatCOP(m.debe)} / Abono ${formatCOP(m.abono)} (${m.description.substring(0, 36)})`);
+        } else if (m.debe > 0) {
+          lines.push(`• ${f} | Compra +${formatCOP(m.debe)} — ${m.description.substring(0, 38)}`);
+        } else {
+          lines.push(`• ${f} | Abono -${formatCOP(m.abono)} — ${m.description.substring(0, 38)}`);
+        }
+      });
+
+      lines.push(``);
+      lines.push(`📲 *Pagos Nequi:* 301 258 3366`);
+      lines.push(`Titular: Diana Marcela Cardona`);
+
+      const phone = normalizePhoneCO(cli.phone);
+      const text = encodeURIComponent(lines.join('\n'));
+      const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank');
+    }
+
+    // --- QUICK DEPOSIT MODAL ---
+    function openQuickDepositModal(clientId = null) {
+      const inpClient = document.getElementById('depClientInput');
+      if (clientId) {
+        const cli = clients.find(c => c.id === clientId);
+        inpClient.value = cli ? cli.name : '';
+      } else {
+        inpClient.value = document.getElementById('clientName').value.trim();
+      }
+      document.getElementById('depAmountInput').value = '';
+      document.getElementById('depDateInput').value = todayISO();
+      document.getElementById('depNoteInput').value = 'Abono recibido';
+      updateDepositModalPreview();
+      document.getElementById('depositModal').classList.add('open');
+    }
+
+    function updateDepositModalPreview() {
+      const name = document.getElementById('depClientInput').value.trim();
+      const amount = parseFloat(document.getElementById('depAmountInput').value) || 0;
+      const infoEl = document.getElementById('depCurrentBalanceInfo');
+      const prevEl = document.getElementById('depNewBalancePreview');
+
+      const cli = findClientByName(name);
+      if (!cli) {
+        infoEl.textContent = name ? 'Clienta nueva (se creará automáticamente)' : '';
+        prevEl.style.display = 'none';
+        return;
+      }
+      const st = getClientSummary(cli.id);
+      infoEl.textContent = `Saldo pendiente actual: ${formatCOP(st.saldo)}`;
+
+      if (amount > 0) {
+        const nuevo = st.saldo - amount;
+        prevEl.style.display = 'block';
+        prevEl.innerHTML = `Saldo anterior: ${formatCOP(st.saldo)} → <span style="color:${nuevo <= 0 ? 'var(--success)' : 'var(--accent)'};">Nuevo saldo: ${formatCOP(nuevo)}</span>`;
+      } else {
+        prevEl.style.display = 'none';
+      }
+    }
+
+    function saveQuickDeposit(sendWA = false) {
+      const rawName = document.getElementById('depClientInput').value.trim();
+      const amount = Math.round(parseFloat(document.getElementById('depAmountInput').value) || 0);
+      const dateVal = document.getElementById('depDateInput').value || todayISO();
+      const noteVal = document.getElementById('depNoteInput').value.trim() || 'Abono recibido';
+
+      if (!rawName) {
+        showToast('Ingresa el nombre de la clienta');
+        return;
+      }
+      if (amount <= 0) {
+        showToast('Ingresa un valor de abono válido');
+        return;
+      }
+
+      const cli = ensureClientExists(rawName);
+      const prevSaldo = getClientSummary(cli.id).saldo;
+
+      ledger.unshift({
+        id: 'mov-' + Date.now(),
+        clientId: cli.id,
+        clientName: cli.name,
+        date: dateVal,
+        type: 'ABONO',
+        description: noteVal,
+        debe: 0,
+        abono: amount,
+        items: []
+      });
+
+      saveClientsAndLedger();
+      renderRecentLedger();
+      renderClients();
+      onPosClientInput();
+      closeModal('depositModal');
+
+      const nuevoSaldo = prevSaldo - amount;
+      showToast(`✅ Abono de ${formatCOP(amount)} registrado a ${cli.name}`);
+
+      if (sendWA) {
+        const lines = [
+          `*COMPROBANTE DE ABONO — DIANA CARDONA STORE* ✅`,
+          `Fecha: ${formatShortDate(dateVal)}`,
+          `Clienta: *${cli.name}*`,
+          `--------------------------------`,
+          `Saldo anterior: ${formatCOP(prevSaldo)}`,
+          `Abono recibido: *${formatCOP(amount)}* (${noteVal})`,
+          nuevoSaldo <= 0
+            ? `*ESTADO: CUENTA AL DÍA* 🎉`
+            : `*NUEVO SALDO PENDIENTE: ${formatCOP(nuevoSaldo)}*`,
+          `--------------------------------`,
+          `¡Muchas gracias por tu pago! ✨`
+        ];
+        const phone = normalizePhoneCO(cli.phone);
+        const text = encodeURIComponent(lines.join('\n'));
+        window.open(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`, '_blank');
+      }
+    }
+
+    // --- CREATE / EDIT CLIENT MODAL ---
+    function openClientModal(clientId = null) {
+      const titleEl = document.getElementById('clientModalTitle');
+      const idEl = document.getElementById('editClientId');
+      const nameEl = document.getElementById('cliNameInput');
+      const phoneEl = document.getElementById('cliPhoneInput');
+      const notesEl = document.getElementById('cliNotesInput');
+      const initBalGroup = document.getElementById('cliInitialBalanceGroup');
+      const initBalInput = document.getElementById('cliInitialBalanceInput');
+
+      if (clientId) {
+        const cli = clients.find(c => c.id === clientId);
+        if (!cli) return;
+        titleEl.textContent = 'Editar Datos de Clienta';
+        idEl.value = cli.id;
+        nameEl.value = cli.name;
+        phoneEl.value = cli.phone || '';
+        notesEl.value = cli.notes || '';
+        initBalGroup.style.display = 'none';
+      } else {
+        titleEl.textContent = 'Nueva Clienta';
+        idEl.value = '';
+        nameEl.value = '';
+        phoneEl.value = '';
+        notesEl.value = '';
+        initBalInput.value = '';
+        initBalGroup.style.display = 'block';
+      }
+      document.getElementById('clientModal').classList.add('open');
+    }
+
+    function saveClient() {
+      const id = document.getElementById('editClientId').value;
+      const name = document.getElementById('cliNameInput').value.trim().replace(/\s+/g, ' ');
+      const phone = document.getElementById('cliPhoneInput').value.trim();
+      const notes = document.getElementById('cliNotesInput').value.trim();
+
+      if (!name) {
+        showToast('Escribe el nombre de la clienta');
+        return;
+      }
+
+      if (id) {
+        const cli = clients.find(c => c.id === id);
+        if (cli) {
+          cli.name = name;
+          cli.phone = phone;
+          cli.notes = notes;
+          ledger.forEach(m => {
+            if (m.clientId === id) m.clientName = name;
+          });
+        }
+        showToast('Datos de clienta actualizados ✅');
+      } else {
+        const existing = findClientByName(name);
+        if (existing) {
+          showToast('Ya existe una clienta con ese nombre');
+          return;
+        }
+        const newCli = {
+          id: slugifyName(name) + '-' + String(Date.now()).slice(-4),
+          name,
+          phone,
+          notes,
+          createdAt: todayISO()
+        };
+        clients.push(newCli);
+
+        const initBal = Math.round(parseFloat(document.getElementById('cliInitialBalanceInput').value) || 0);
+        if (initBal > 0) {
+          ledger.unshift({
+            id: 'mov-' + Date.now(),
+            clientId: newCli.id,
+            clientName: newCli.name,
+            date: todayISO(),
+            type: 'VENTA',
+            description: 'Saldo inicial cargado',
+            debe: initBal,
+            abono: 0,
+            items: []
+          });
+        }
+        showToast('Clienta creada ✅');
+      }
+
+      saveClientsAndLedger();
+      renderClients();
+      renderRecentLedger();
+      closeModal('clientModal');
     }
 
     // --- CATALOG MANAGEMENT ---
     function setCatalogFilter(filter, btn) {
       catalogFilter = filter;
-      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('#tab-catalog .chip').forEach(c => c.classList.remove('active'));
       btn.classList.add('active');
       renderCatalog();
     }
@@ -1692,9 +2602,12 @@
 
     function exportBackup() {
       const data = {
+        version: '3.0',
+        store: 'Diana Cardona Store',
+        exportedAt: new Date().toISOString(),
         catalog,
-        historyList,
-        exportedAt: new Date().toISOString()
+        clients,
+        ledger
       };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1703,7 +2616,7 @@
       a.download = `Respaldo_Diana_Cardona_Store_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Respaldo descargado');
+      showToast('Respaldo descargado ✅');
     }
 
     function importBackup(event) {
@@ -1717,18 +2630,24 @@
             catalog = parsed.catalog;
             saveCatalog();
           }
-          if (Array.isArray(parsed.historyList)) {
-            historyList = parsed.historyList;
-            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList));
+          if (Array.isArray(parsed.clients)) {
+            clients = parsed.clients;
           }
+          if (Array.isArray(parsed.ledger)) {
+            ledger = parsed.ledger;
+          }
+          saveClientsAndLedger();
           renderCatalog();
-          renderHistory();
-          showToast('Respaldo restaurado correctamente ✅');
+          renderClients();
+          renderRecentLedger();
+          onPosClientInput();
+          showToast(`Respaldo cargado: ${clients.length} clientas y ${ledger.length} movimientos ✅`);
         } catch (err) {
           showToast('Archivo de respaldo inválido');
         }
       };
       reader.readAsText(file);
+      event.target.value = '';
     }
 
     initApp();
