@@ -989,11 +989,16 @@
           <datalist id="clientsDatalist"></datalist>
         </div>
         <div>
-          <label>Tarifa aplicada</label>
-          <div class="tariff-switch">
-            <button type="button" class="tariff-opt active" id="btnTariffDetal" onclick="setTariff('retail')">Detal</button>
-            <button type="button" class="tariff-opt" id="btnTariffMayor" onclick="setTariff('wholesale')">Mayor</button>
-          </div>
+          <label>Fecha del pedido *</label>
+          <input type="date" id="saleDate" onchange="saveDraft()" />
+        </div>
+      </div>
+
+      <div style="margin-bottom: 8px;">
+        <label>Tarifa aplicada</label>
+        <div class="tariff-switch">
+          <button type="button" class="tariff-opt active" id="btnTariffDetal" onclick="setTariff('retail')">Detal</button>
+          <button type="button" class="tariff-opt" id="btnTariffMayor" onclick="setTariff('wholesale')">Mayor</button>
         </div>
       </div>
 
@@ -1039,9 +1044,13 @@
             </div>
           </div>
           <div>
-            <label>Abono recibido hoy ($)</label>
+            <label>Abono recibido ($)</label>
             <input type="number" id="depositVal" placeholder="Ej: 50000" min="0" oninput="recalcTotals()" />
           </div>
+        </div>
+        <div id="posDepositDateRow" style="display:none; margin-bottom:8px;">
+          <label>Fecha del abono (si es distinta a la del pedido)</label>
+          <input type="date" id="depositDate" onchange="saveDraft()" />
         </div>
 
         <div class="tot-row" id="rowDiscount" style="display:none; color:var(--success);">
@@ -1446,6 +1455,71 @@
     </div>
   </div>
 
+  <!-- MODAL: EDITAR VENTA / MOVIMIENTO (DEVOLUCIONES, AGREGAR PRENDAS, FECHA) -->
+  <div class="modal-backdrop" id="editMovementModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="editMovTitle">Editar Movimiento</h3>
+          <div id="editMovClientLabel" style="font-size:0.76rem; color:var(--muted);"></div>
+        </div>
+        <button class="close-modal" onclick="closeModal('editMovementModal')">&times;</button>
+      </div>
+      <input type="hidden" id="editMovId" />
+      <input type="hidden" id="editMovMode" />
+
+      <div class="row-2" style="margin-bottom:10px;">
+        <div>
+          <label>Fecha del movimiento *</label>
+          <input type="date" id="editMovDate" />
+        </div>
+        <div id="editMovAbonoGroup">
+          <label id="editMovAbonoLabel">Abono recibido ($)</label>
+          <input type="number" id="editMovAbono" min="0" placeholder="0" oninput="recalcEditMovTotals()" />
+        </div>
+      </div>
+
+      <!-- Solo visible cuando es Venta o Mixto -->
+      <div id="editMovSaleSection">
+        <div class="search-box" style="margin-bottom:8px;">
+          <label>Agregar otra prenda a esta venta (del catálogo)</label>
+          <input type="text" id="editMovSearchInput" placeholder="Buscar prenda para adicionar..." oninput="renderEditMovSearch()" onfocus="renderEditMovSearch()" />
+          <div class="search-results" id="editMovSearchResults"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:0.84rem; color:var(--primary);">Prendas en esta venta</strong>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addManualItemToEditMov()">+ Ítem manual</button>
+        </div>
+        <div id="editMovItemsContainer" style="margin-bottom:10px;"></div>
+
+        <div class="row-2" style="margin-bottom:10px;">
+          <div>
+            <label>Descuento ($)</label>
+            <input type="number" id="editMovDiscount" min="0" placeholder="0" oninput="recalcEditMovTotals()" />
+          </div>
+          <div>
+            <label>Nota / detalle adicional</label>
+            <input type="text" id="editMovNote" placeholder="Ej: Devolución 1 blusa" />
+          </div>
+        </div>
+
+        <div class="totals-box" style="margin-top:0; margin-bottom:12px;">
+          <div class="tot-row"><span>Total Venta:</span><strong id="editMovLblTotal">$0</strong></div>
+          <div class="tot-row"><span>Abono:</span><strong id="editMovLblAbono" style="color:var(--success);">$0</strong></div>
+          <div class="tot-row grand" style="font-size:1rem;"><span>SALDO DE ESTA VENTA:</span><span id="editMovLblSaldo">$0</span></div>
+        </div>
+      </div>
+
+      <!-- Solo visible cuando es Abono -->
+      <div id="editMovDepositOnlySection" style="display:none; margin-bottom:12px;">
+        <label>Nota / Medio de pago</label>
+        <input type="text" id="editMovDescInput" placeholder="Ej: Abono Nequi, efectivo..." />
+      </div>
+
+      <button type="button" class="btn btn-accent" onclick="saveEditedMovement()">💾 Guardar Cambios</button>
+    </div>
+  </div>
+
   <canvas id="receiptCanvas" style="display:none;"></canvas>
 
   <script>
@@ -1566,8 +1640,12 @@
           document.getElementById('discountVal').value = d.discountVal || '';
           document.getElementById('discountType').value = d.discountType || 'amount';
           document.getElementById('depositVal').value = d.depositVal || '';
+          document.getElementById('saleDate').value = d.saleDate || todayISO();
+          document.getElementById('depositDate').value = d.depositDate || '';
           if (d.tariff) setTariff(d.tariff, false);
         } catch (e) {}
+      } else {
+        document.getElementById('saleDate').value = todayISO();
       }
 
       const savedLimit = localStorage.getItem('dcs_credit_limit_v1');
@@ -1612,6 +1690,8 @@
         discountVal: document.getElementById('discountVal').value,
         discountType: document.getElementById('discountType').value,
         depositVal: document.getElementById('depositVal').value,
+        saleDate: document.getElementById('saleDate').value,
+        depositDate: document.getElementById('depositDate').value,
         tariff: currentTariff
       };
       localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
@@ -1971,6 +2051,8 @@
 
       const rowDep = document.getElementById('rowDeposit');
       const rowBal = document.getElementById('rowBalance');
+      const depDateRow = document.getElementById('posDepositDateRow');
+      if (depDateRow) depDateRow.style.display = deposit > 0 ? 'block' : 'none';
       if (deposit > 0) {
         rowDep.style.display = 'flex';
         document.getElementById('lblDeposit').textContent = formatCOP(deposit);
@@ -1995,6 +2077,8 @@
       document.getElementById('clientName').value = '';
       document.getElementById('discountVal').value = '';
       document.getElementById('depositVal').value = '';
+      document.getElementById('saleDate').value = todayISO();
+      document.getElementById('depositDate').value = '';
       document.getElementById('posClientBalanceBanner').style.display = 'none';
       saveCart();
       saveDraft();
@@ -2019,19 +2103,48 @@
       const descParts = cart.map(i => `${i.qty}x ${i.name} (${formatCOP(i.price)})`);
       if (discountAmount > 0) descParts.push(`Desc: -${formatCOP(discountAmount)}`);
 
-      const mov = {
-        id: 'mov-' + Date.now(),
-        clientId: clientObj.id,
-        clientName: clientObj.name,
-        date: todayISO(),
-        type: deposit > 0 ? 'MIXTO' : 'VENTA',
-        description: descParts.join(' • '),
-        debe: total,
-        abono: deposit,
-        items: JSON.parse(JSON.stringify(cart))
-      };
+      const saleDateVal = document.getElementById('saleDate').value || todayISO();
+      const depDateVal = document.getElementById('depositDate').value || saleDateVal;
 
-      ledger.unshift(mov);
+      if (deposit > 0 && depDateVal !== saleDateVal) {
+        // Save sale on saleDate and deposit on depositDate separately for accurate chronology
+        const movSale = {
+          id: 'mov-' + Date.now(),
+          clientId: clientObj.id,
+          clientName: clientObj.name,
+          date: saleDateVal,
+          type: 'VENTA',
+          description: descParts.join(' • '),
+          debe: total,
+          abono: 0,
+          items: JSON.parse(JSON.stringify(cart))
+        };
+        const movDep = {
+          id: 'mov-' + (Date.now() + 1),
+          clientId: clientObj.id,
+          clientName: clientObj.name,
+          date: depDateVal,
+          type: 'ABONO',
+          description: `Abono al pedido del ${formatShortDate(saleDateVal)}`,
+          debe: 0,
+          abono: deposit,
+          items: []
+        };
+        ledger.unshift(movDep, movSale);
+      } else {
+        const mov = {
+          id: 'mov-' + Date.now(),
+          clientId: clientObj.id,
+          clientName: clientObj.name,
+          date: saleDateVal,
+          type: deposit > 0 ? 'MIXTO' : 'VENTA',
+          description: descParts.join(' • '),
+          debe: total,
+          abono: deposit,
+          items: JSON.parse(JSON.stringify(cart))
+        };
+        ledger.unshift(mov);
+      }
       saveClientsAndLedger();
       renderRecentLedger();
       renderClients();
@@ -2074,7 +2187,10 @@
       const canvas = document.getElementById('receiptCanvas');
       const ctx = canvas.getContext('2d');
       const client = document.getElementById('clientName').value.trim() || 'Cliente';
-      const today = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' });
+      const saleDateRaw = document.getElementById('saleDate').value;
+      const today = saleDateRaw
+        ? formatShortDate(saleDateRaw)
+        : new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' });
       const { subtotal, discountAmount, total, deposit, balance } = getCalculation();
 
       const width = 760;
@@ -2406,7 +2522,10 @@
             <div class="mov-amounts">
               ${debeVal > 0 ? `<div style="color:var(--accent); font-weight:800; font-size:0.86rem;">Compra: +${formatCOP(debeVal)}</div>` : ''}
               ${abonoVal > 0 ? `<div style="color:var(--success); font-weight:800; font-size:0.86rem;">Abono: -${formatCOP(abonoVal)}</div>` : ''}
-              <button type="button" style="border:none; background:none; color:#B0BEC5; font-size:0.75rem; cursor:pointer; margin-top:4px;" onclick="deleteMovement('${m.id}')">Eliminar</button>
+              <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:5px;">
+                <button type="button" style="border:none; background:none; color:var(--info); font-weight:700; font-size:0.75rem; cursor:pointer; padding:0;" onclick="openEditMovementModal('${m.id}')">✏️ Editar</button>
+                <button type="button" style="border:none; background:none; color:#B0BEC5; font-size:0.75rem; cursor:pointer; padding:0;" onclick="deleteMovement('${m.id}')">Eliminar</button>
+              </div>
             </div>
           </div>
         `;
@@ -2424,6 +2543,230 @@
       }
       showToast('Movimiento eliminado');
     }
+
+    // --- EDIT MOVEMENT / SALE MODAL (RETURNS, ADD ITEMS, CHANGE DATE) ---
+    let editMovItems = [];
+
+    function openEditMovementModal(movId) {
+      const m = ledger.find(x => x.id === movId);
+      if (!m) return;
+
+      document.getElementById('editMovId').value = m.id;
+      document.getElementById('editMovClientLabel').textContent = `Clienta: ${m.clientName || ''}`;
+      document.getElementById('editMovDate').value = m.date || todayISO();
+      document.getElementById('editMovAbono').value = Number(m.abono) || 0;
+
+      const isDepositOnly = (Number(m.debe) || 0) === 0 && (Number(m.abono) || 0) > 0;
+      document.getElementById('editMovMode').value = isDepositOnly ? 'ABONO' : 'VENTA';
+
+      if (isDepositOnly) {
+        document.getElementById('editMovTitle').textContent = 'Editar Abono';
+        document.getElementById('editMovAbonoLabel').textContent = 'Valor del Abono ($)';
+        document.getElementById('editMovSaleSection').style.display = 'none';
+        document.getElementById('editMovDepositOnlySection').style.display = 'block';
+        document.getElementById('editMovDescInput').value = m.description || 'Abono recibido';
+      } else {
+        document.getElementById('editMovTitle').textContent = 'Editar Venta / Devolución';
+        document.getElementById('editMovAbonoLabel').textContent = 'Abono en esta venta ($)';
+        document.getElementById('editMovSaleSection').style.display = 'block';
+        document.getElementById('editMovDepositOnlySection').style.display = 'none';
+        document.getElementById('editMovSearchInput').value = '';
+        document.getElementById('editMovSearchResults').classList.remove('open');
+        document.getElementById('editMovDiscount').value = 0;
+        document.getElementById('editMovNote').value = '';
+
+        // Load structured items if present, otherwise parse from description
+        if (Array.isArray(m.items) && m.items.length > 0) {
+          editMovItems = JSON.parse(JSON.stringify(m.items));
+        } else {
+          const parsed = parseMovementItems(m);
+          editMovItems = parsed.map((it, idx) => ({
+            uid: 'emi-' + Date.now() + '-' + idx,
+            prodId: null,
+            name: it.name,
+            size: (it.size || '').replace(/[()]/g, '').trim() || 'Talla Única',
+            qty: it.qty || 1,
+            price: it.unitPrice > 0 ? it.unitPrice : (it.lineTotal && it.qty ? Math.round(it.lineTotal / it.qty) : 0)
+          }));
+          if (editMovItems.length === 0) {
+            editMovItems = [{
+              uid: 'emi-' + Date.now(),
+              prodId: null,
+              name: m.description || 'Venta',
+              size: 'Talla Única',
+              qty: 1,
+              price: Number(m.debe) || 0
+            }];
+          }
+        }
+        renderEditMovItems();
+      }
+
+      document.getElementById('editMovementModal').classList.add('open');
+    }
+
+    function renderEditMovSearch() {
+      const q = document.getElementById('editMovSearchInput').value.trim().toLowerCase();
+      const box = document.getElementById('editMovSearchResults');
+      const filtered = catalog.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.size && p.size.toLowerCase().includes(q))
+      );
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="search-item"><span class="si-meta">Sin resultados</span></div>`;
+      } else {
+        box.innerHTML = filtered.slice(0, 20).map(p => `
+          <div class="search-item" onclick="addCatalogItemToEditMov('${p.id}')">
+            <div>
+              <div class="si-name">${p.name}</div>
+              <div class="si-meta">${p.size || 'Talla Única'} • Detal: ${formatCOP(p.retail)} | Mayor: ${formatCOP(p.wholesale)}</div>
+            </div>
+            <div class="si-price">${formatCOP(p.retail)}</div>
+          </div>
+        `).join('');
+      }
+      box.classList.add('open');
+    }
+
+    function addCatalogItemToEditMov(prodId) {
+      const prod = catalog.find(p => p.id === prodId);
+      if (!prod) return;
+      editMovItems.push({
+        uid: 'emi-' + Date.now() + Math.random(),
+        prodId: prod.id,
+        name: prod.name,
+        size: prod.size || 'Talla Única',
+        qty: 1,
+        price: prod.retail
+      });
+      document.getElementById('editMovSearchInput').value = '';
+      document.getElementById('editMovSearchResults').classList.remove('open');
+      renderEditMovItems();
+    }
+
+    function addManualItemToEditMov() {
+      const name = prompt('Nombre de la prenda o ítem a agregar:');
+      if (!name || !name.trim()) return;
+      const priceRaw = prompt('Precio unitario ($):', '0');
+      const price = Math.max(0, parseFloat(priceRaw) || 0);
+      editMovItems.push({
+        uid: 'emi-' + Date.now() + Math.random(),
+        prodId: null,
+        name: name.trim(),
+        size: 'Talla Única',
+        qty: 1,
+        price
+      });
+      renderEditMovItems();
+    }
+
+    function updateEditMovQty(idx, delta) {
+      if (!editMovItems[idx]) return;
+      editMovItems[idx].qty = (Number(editMovItems[idx].qty) || 1) + delta;
+      if (editMovItems[idx].qty <= 0) {
+        editMovItems.splice(idx, 1);
+      }
+      renderEditMovItems();
+    }
+
+    function updateEditMovPrice(idx, val) {
+      if (!editMovItems[idx]) return;
+      editMovItems[idx].price = Math.max(0, Number(val) || 0);
+      recalcEditMovTotals();
+      const subEl = document.getElementById('edit-sub-' + idx);
+      if (subEl) subEl.textContent = formatCOP(editMovItems[idx].qty * editMovItems[idx].price);
+    }
+
+    function removeEditMovItem(idx) {
+      editMovItems.splice(idx, 1);
+      renderEditMovItems();
+    }
+
+    function renderEditMovItems() {
+      const container = document.getElementById('editMovItemsContainer');
+      if (editMovItems.length === 0) {
+        container.innerHTML = `<div class="cart-empty" style="padding:10px;">Sin prendas. Si se devolvió todo, puedes eliminar el movimiento o agregar otra prenda.</div>`;
+      } else {
+        container.innerHTML = editMovItems.map((it, idx) => `
+          <div class="cart-item" style="margin-bottom:6px; padding:8px;">
+            <div class="ci-top" style="margin-bottom:6px;">
+              <div>
+                <div class="ci-title" style="font-size:0.86rem;">${it.name}</div>
+                <span class="ci-size">${it.size || 'Talla Única'}</span>
+              </div>
+              <button type="button" class="btn-remove" title="Devolver / quitar prenda" onclick="removeEditMovItem(${idx})">&times;</button>
+            </div>
+            <div class="ci-controls">
+              <div class="qty-box">
+                <button type="button" class="qty-btn" onclick="updateEditMovQty(${idx}, -1)">−</button>
+                <span class="qty-val">${it.qty}</span>
+                <button type="button" class="qty-btn" onclick="updateEditMovQty(${idx}, 1)">+</button>
+              </div>
+              <div>
+                <input type="number" class="ci-price-input" value="${it.price}" min="0" oninput="updateEditMovPrice(${idx}, this.value)" />
+              </div>
+              <div class="ci-subtotal" id="edit-sub-${idx}">${formatCOP(it.qty * it.price)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+      recalcEditMovTotals();
+    }
+
+    function recalcEditMovTotals() {
+      const mode = document.getElementById('editMovMode').value;
+      if (mode === 'ABONO') return;
+      const subtotal = editMovItems.reduce((acc, it) => acc + ((Number(it.qty) || 0) * (Number(it.price) || 0)), 0);
+      const disc = Math.max(0, Number(document.getElementById('editMovDiscount').value) || 0);
+      const total = Math.max(0, subtotal - disc);
+      const abono = Math.max(0, Number(document.getElementById('editMovAbono').value) || 0);
+      document.getElementById('editMovLblTotal').textContent = formatCOP(total);
+      document.getElementById('editMovLblAbono').textContent = formatCOP(abono);
+      document.getElementById('editMovLblSaldo').textContent = formatCOP(total - abono);
+    }
+
+    function saveEditedMovement() {
+      const movId = document.getElementById('editMovId').value;
+      const m = ledger.find(x => x.id === movId);
+      if (!m) return;
+
+      const newDate = document.getElementById('editMovDate').value || todayISO();
+      const mode = document.getElementById('editMovMode').value;
+      const newAbono = Math.max(0, Math.round(Number(document.getElementById('editMovAbono').value) || 0));
+
+      m.date = newDate;
+      m.abono = newAbono;
+
+      if (mode === 'ABONO') {
+        m.debe = 0;
+        m.type = 'ABONO';
+        m.description = document.getElementById('editMovDescInput').value.trim() || 'Abono recibido';
+        m.items = [];
+      } else {
+        const subtotal = editMovItems.reduce((acc, it) => acc + ((Number(it.qty) || 0) * (Number(it.price) || 0)), 0);
+        const disc = Math.max(0, Math.round(Number(document.getElementById('editMovDiscount').value) || 0));
+        const total = Math.max(0, subtotal - disc);
+        const extraNote = document.getElementById('editMovNote').value.trim();
+
+        const descParts = editMovItems.map(i => `${i.qty}x ${i.name} (${formatCOP(i.price)})`);
+        if (disc > 0) descParts.push(`Desc: -${formatCOP(disc)}`);
+        if (extraNote) descParts.push(extraNote);
+
+        m.debe = total;
+        m.type = (newAbono > 0 && total > 0) ? 'MIXTO' : (total > 0 ? 'VENTA' : 'ABONO');
+        m.description = descParts.join(' • ') || (newAbono > 0 ? 'Abono recibido' : 'Venta sin ítems');
+        m.items = JSON.parse(JSON.stringify(editMovItems));
+      }
+
+      saveClientsAndLedger();
+      renderRecentLedger();
+      renderClients();
+      closeModal('editMovementModal');
+      if (activeStatementClientId) {
+        openStatementModal(activeStatementClientId);
+      }
+      showToast('✅ Movimiento actualizado correctamente');
+    }
+
 
     function wrapCanvasText(ctx, text, maxWidth) {
       const words = String(text || '').split(/\s+/).filter(Boolean);
