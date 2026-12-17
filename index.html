@@ -1272,7 +1272,7 @@
 
       <div class="row-2" style="margin-bottom: 10px;">
         <button type="button" class="btn btn-success btn-sm" style="width:100%;" id="btnStmtAddDeposit">💵 Registrar Abono</button>
-        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" id="btnStmtImagePNG">🖼️ Imagen PNG (10 Movs)</button>
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" id="btnStmtImagePNG">🖼️ Imagen PNG Detallada</button>
       </div>
       <div class="row-3" style="margin-bottom: 12px;">
         <button type="button" class="btn btn-success btn-sm" style="width:100%;" id="btnStmtExportExcel">📊 Excel</button>
@@ -2290,47 +2290,123 @@
       document.getElementById('statementModal').classList.add('open');
     }
 
+    function parseMovementItems(m) {
+      // Returns array of { qty, name, size, unitPrice, lineTotal } if items exist or can be parsed from description
+      if (Array.isArray(m.items) && m.items.length > 0) {
+        return m.items.map(it => {
+          const qty = Number(it.qty) || 1;
+          const unitPrice = Number(it.price) || 0;
+          return {
+            qty,
+            name: it.name || 'Producto',
+            size: it.size && it.size !== 'Talla Única' ? ` (${it.size})` : '',
+            unitPrice,
+            lineTotal: qty * unitPrice
+          };
+        });
+      }
+      const desc = (m.description || '').trim();
+      if (!desc || (Number(m.debe) || 0) === 0) return [];
+      // Split by ' • ' if multi-item sale string from POS
+      const parts = desc.split(' • ').map(s => s.trim()).filter(Boolean);
+      return parts.map((part, idx) => {
+        const cleanPart = part.replace(/^Desc:\s*-[$0-9.,]+/i, '').trim();
+        // Match leading quantity like "2 camisetas..." or "1x blusa..."
+        const mQty = cleanPart.match(/^(\d+)\s*x?\s+(.+)$/i);
+        const qty = mQty ? parseInt(mQty[1], 10) : 1;
+        const label = mQty ? mQty[2].trim() : cleanPart;
+        // Try extracting unit price like "cu 25mil", "c/u $25.000", "($25.000)"
+        let unitPrice = 0;
+        const mUnit = cleanPart.match(/(?:c\/?u|cu|\$)\s*\$?\s*([\d.,]+)\s*(mil)?/i);
+        if (mUnit) {
+          let rawNum = parseFloat(mUnit[1].replace(/\./g, '').replace(',', '.'));
+          if (mUnit[2] && rawNum < 1000) rawNum = rawNum * 1000;
+          if (!isNaN(rawNum)) unitPrice = rawNum;
+        }
+        const lineTotal = parts.length === 1
+          ? (Number(m.debe) || 0)
+          : (unitPrice > 0 ? unitPrice * qty : 0);
+        return {
+          qty,
+          name: label || `Producto ${idx + 1}`,
+          size: '',
+          unitPrice,
+          lineTotal
+        };
+      }).filter(it => it.name);
+    }
+
+    function formatMovementDetailHTML(m) {
+      const parsedItems = parseMovementItems(m);
+      const hasDebt = (Number(m.debe) || 0) > 0;
+      const hasAbono = (Number(m.abono) || 0) > 0;
+
+      if (hasDebt && parsedItems.length > 0) {
+        const linesHtml = parsedItems.map(it => {
+          const totalTxt = it.lineTotal > 0 ? ` — <strong>${formatCOP(it.lineTotal)}</strong>` : '';
+          const unitTxt = it.qty > 1 && it.unitPrice > 0 ? ` <span style="color:var(--muted); font-size:0.74rem;">(${formatCOP(it.unitPrice)} c/u)</span>` : '';
+          return `<div style="padding:2px 0 2px 8px; border-left:2px solid #D7CCC8; font-size:0.81rem;">• <strong>${it.qty}x</strong> ${it.name}${it.size}${unitTxt}${totalTxt}</div>`;
+        }).join('');
+        const abonoLine = hasAbono
+          ? `<div style="margin-top:4px; color:var(--success); font-weight:700; font-size:0.8rem;">💵 Abono en este movimiento: -${formatCOP(m.abono)}</div>`
+          : '';
+        return `<div style="margin-top:4px;">${linesHtml}${abonoLine}</div>`;
+      }
+
+      return `<div class="mov-desc">${m.description || (hasAbono ? 'Abono a cuenta' : 'Movimiento')}</div>`;
+    }
+
     function refreshCurrentStatement() {
       if (!activeStatementClientId) return;
       const filterMode = document.getElementById('stmtFilterSelect').value;
       const stmtYear = document.getElementById('stmtYearSelect') ? document.getElementById('stmtYearSelect').value : 'all';
       const listEl = document.getElementById('stmtMovementsList');
 
-      // Compute running balance chronologically first
+      // Compute running balance chronologically (oldest -> newest)
       const chronological = ledger
         .filter(m => m.clientId === activeStatementClientId)
-        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        .sort((a, b) => {
+          const dCmp = (a.date || '').localeCompare(b.date || '');
+          if (dCmp !== 0) return dCmp;
+          return String(a.id).localeCompare(String(b.id));
+        });
 
       let running = 0;
       const withRunning = chronological.map(m => {
         running += (Number(m.debe) || 0) - (Number(m.abono) || 0);
         return { ...m, runningBalance: running };
-      }).reverse();
+      });
 
-      let filtered = withRunning;
-      if (stmtYear !== 'all') filtered = filtered.filter(m => (m.date || '').startsWith(stmtYear));
-      if (filterMode === 'ventas') filtered = filtered.filter(m => (Number(m.debe) || 0) > 0);
-      if (filterMode === 'abonos') filtered = filtered.filter(m => (Number(m.abono) || 0) > 0);
-      if (filterMode === 'recent') filtered = filtered.slice(0, 40);
+      // Order newest first for reading, while showing exact chronological running balance
+      let ordered = [...withRunning].reverse();
+      if (stmtYear !== 'all') ordered = ordered.filter(m => (m.date || '').startsWith(stmtYear));
+      if (filterMode === 'ventas') ordered = ordered.filter(m => (Number(m.debe) || 0) > 0);
+      if (filterMode === 'abonos') ordered = ordered.filter(m => (Number(m.abono) || 0) > 0);
+      if (filterMode === 'recent') ordered = ordered.slice(0, 40);
 
-      if (filtered.length === 0) {
+      if (ordered.length === 0) {
         listEl.innerHTML = `<div class="cart-empty">No hay movimientos en este filtro.</div>`;
         return;
       }
 
-      listEl.innerHTML = filtered.map(m => {
+      listEl.innerHTML = ordered.map(m => {
         const tagClass = m.type === 'ABONO' ? 'abono' : (m.type === 'MIXTO' ? 'mixto' : 'venta');
+        const debeVal = Number(m.debe) || 0;
+        const abonoVal = Number(m.abono) || 0;
         return `
           <div class="mov-row">
             <div style="flex:1;">
-              <div><span class="mov-tag ${tagClass}">${m.type}</span> <span class="mov-date">${formatShortDate(m.date)}</span></div>
-              <div class="mov-desc">${m.description}</div>
-              <div style="font-size:0.71rem; color:var(--muted); margin-top:2px;">Saldo tras mov.: <strong>${formatCOP(m.runningBalance)}</strong></div>
+              <div>
+                <span class="mov-tag ${tagClass}">${m.type}</span>
+                <strong class="mov-date" style="color:var(--primary);">${formatShortDate(m.date)}</strong>
+              </div>
+              ${formatMovementDetailHTML(m)}
+              <div style="font-size:0.72rem; color:var(--muted); margin-top:4px;">Saldo acumulado en fecha: <strong>${formatCOP(m.runningBalance)}</strong></div>
             </div>
             <div class="mov-amounts">
-              ${m.debe > 0 ? `<div style="color:var(--accent); font-weight:800; font-size:0.84rem;">Debe: ${formatCOP(m.debe)}</div>` : ''}
-              ${m.abono > 0 ? `<div style="color:var(--success); font-weight:800; font-size:0.84rem;">Abona: ${formatCOP(m.abono)}</div>` : ''}
-              <button type="button" style="border:none; background:none; color:#B0BEC5; font-size:0.75rem; cursor:pointer; margin-top:3px;" onclick="deleteMovement('${m.id}')">Eliminar</button>
+              ${debeVal > 0 ? `<div style="color:var(--accent); font-weight:800; font-size:0.86rem;">Compra: +${formatCOP(debeVal)}</div>` : ''}
+              ${abonoVal > 0 ? `<div style="color:var(--success); font-weight:800; font-size:0.86rem;">Abono: -${formatCOP(abonoVal)}</div>` : ''}
+              <button type="button" style="border:none; background:none; color:#B0BEC5; font-size:0.75rem; cursor:pointer; margin-top:4px;" onclick="deleteMovement('${m.id}')">Eliminar</button>
             </div>
           </div>
         `;
@@ -2349,12 +2425,29 @@
       showToast('Movimiento eliminado');
     }
 
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = '';
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line ? line + ' ' + words[i] : words[i];
+        if (ctx.measureText(testLine).width > maxWidth && line) {
+          lines.push(line);
+          line = words[i];
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) lines.push(line);
+      return lines.length ? lines : [''];
+    }
+
     function generateClientStatementImage(clientId) {
       const cli = clients.find(c => c.id === clientId);
       if (!cli) return;
       const st = getClientSummary(clientId);
 
-      // Compute chronological movements and take the last 10 movements
+      // Order movements chronologically (oldest -> newest) so client sees exact order & running balance
       const chronological = ledger
         .filter(m => m.clientId === clientId)
         .sort((a, b) => {
@@ -2369,28 +2462,86 @@
         return { ...m, runningBalance: running };
       });
 
-      const last10 = withRunning.slice(-10).reverse();
+      // Take last 12 movements in chronological order (from oldest to most recent)
+      const movsToShow = withRunning.slice(-12);
       const today = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' });
 
-      const canvas = document.getElementById('receiptCanvas');
-      const ctx = canvas.getContext('2d');
-
+      const tempCanvas = document.getElementById('receiptCanvas');
+      const tempCtx = tempCanvas.getContext('2d');
       const width = 760;
-      const rowHeight = 58;
+      const detailMaxWidth = 430;
+
+      // Build structured blocks for each movement (matches receipt visual style)
+      const blocks = movsToShow.map(m => {
+        const debeVal = Number(m.debe) || 0;
+        const abonoVal = Number(m.abono) || 0;
+        const isAbono = abonoVal > 0 && debeVal === 0;
+        const isMixto = debeVal > 0 && abonoVal > 0;
+        const tipoTexto = isAbono ? 'ABONO' : (isMixto ? 'VENTA + ABONO' : 'VENTA');
+        const parsedItems = parseMovementItems(m);
+
+        const detailLines = [];
+        if (debeVal > 0 && parsedItems.length > 0) {
+          parsedItems.forEach(it => {
+            const unitPart = it.qty > 1 && it.unitPrice > 0 ? ` (${formatCOP(it.unitPrice)} c/u)` : '';
+            const totPart = it.lineTotal > 0 ? ` = ${formatCOP(it.lineTotal)}` : '';
+            const fullItem = `• ${it.qty}x ${it.name}${it.size}${unitPart}${totPart}`;
+            tempCtx.font = 'bold 16px sans-serif';
+            wrapCanvasText(tempCtx, fullItem, detailMaxWidth).forEach(wl => {
+              detailLines.push({ text: wl, color: '#263238', bold: true });
+            });
+          });
+          if (isMixto) {
+            detailLines.push({ text: `Abono recibido: -${formatCOP(abonoVal)}`, color: '#2E7D32', bold: true });
+          }
+        } else {
+          const fallbackText = (m.description || (isAbono ? 'Abono a cuenta' : 'Compra registrada')).replace(/\s+/g, ' ').trim();
+          tempCtx.font = '16px sans-serif';
+          wrapCanvasText(tempCtx, fallbackText, detailMaxWidth).forEach(wl => {
+            detailLines.push({ text: wl, color: '#263238', bold: false });
+          });
+        }
+
+        detailLines.push({
+          text: `Saldo acumulado: ${formatCOP(m.runningBalance)}`,
+          color: '#607D8B',
+          bold: false,
+          small: true
+        });
+
+        const lineH = 22;
+        const blockHeight = Math.max(58, (detailLines.length * lineH) + 22);
+        return {
+          m,
+          debeVal,
+          abonoVal,
+          isAbono,
+          isMixto,
+          tipoTexto,
+          detailLines,
+          lineH,
+          blockHeight
+        };
+      });
+
       const headerHeight = 125;
-      const infoAndBalanceHeight = 165;
+      const infoAndBalanceHeight = 152;
       const tableHeaderHeight = 40;
       const footerHeight = 76;
-      const height = headerHeight + infoAndBalanceHeight + tableHeaderHeight + (Math.max(last10.length, 1) * rowHeight) + footerHeight;
+      const bodyBlocksHeight = blocks.length > 0
+        ? blocks.reduce((sum, b) => sum + b.blockHeight, 0)
+        : 64;
+      const height = headerHeight + infoAndBalanceHeight + tableHeaderHeight + bodyBlocksHeight + footerHeight + 16;
 
-      canvas.width = width;
-      canvas.height = height;
+      tempCanvas.width = width;
+      tempCanvas.height = height;
+      const ctx = tempCanvas.getContext('2d');
 
       // Background
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, width, height);
 
-      // Top Brand Banner
+      // Top Brand Banner (same style as POS receipt)
       ctx.fillStyle = '#4E342E';
       ctx.fillRect(0, 0, width, headerHeight);
 
@@ -2401,117 +2552,115 @@
       ctx.font = '18px sans-serif';
       ctx.fillStyle = '#EFEBE9';
       ctx.fillText('NIT: 1.118.285.329-1  •  Cel / Nequi: 301 258 3366', 36, 84);
-      ctx.fillText('ESTADO DE CUENTA — ÚLTIMOS 10 MOVIMIENTOS', 36, 110);
+      ctx.fillText('ESTADO DE CUENTA DETALLADO (ORDEN CRONOLÓGICO)', 36, 110);
 
       // Client & Date Info
       ctx.fillStyle = '#263238';
       ctx.font = 'bold 21px sans-serif';
-      ctx.fillText(`Clienta: ${cli.name}`, 36, 162);
+      ctx.fillText(`Clienta: ${cli.name}`, 36, 160);
 
       ctx.fillStyle = '#607D8B';
       ctx.font = '17px sans-serif';
-      ctx.fillText(`Fecha de corte: ${today}`, 36, 188);
+      ctx.fillText(`Fecha de corte: ${today}  •  Mostrando ${blocks.length} movimiento(s) en orden`, 36, 186);
 
-      // Prominent Balance Box ONLY (no total vendido / total abonado)
+      // Prominent Balance Box
       const saldoColor = st.saldo > 0 ? '#C2593F' : (st.saldo < 0 ? '#1565C0' : '#2E7D32');
       const saldoBg = st.saldo > 0 ? '#FBE9E7' : (st.saldo < 0 ? '#E3F2FD' : '#E8F5E9');
       const saldoLabel = st.saldo > 0
-        ? `SALDO PENDIENTE: ${formatCOP(st.saldo)}`
+        ? `SALDO PENDIENTE TOTAL: ${formatCOP(st.saldo)}`
         : (st.saldo < 0 ? `SALDO A FAVOR: ${formatCOP(Math.abs(st.saldo))}` : 'SALDO PENDIENTE: $0 (AL DÍA)');
 
       ctx.fillStyle = saldoBg;
-      ctx.fillRect(36, 204, width - 72, 54);
+      ctx.fillRect(36, 200, width - 72, 54);
       ctx.strokeStyle = saldoColor;
       ctx.lineWidth = 2;
-      ctx.strokeRect(36, 204, width - 72, 54);
+      ctx.strokeRect(36, 200, width - 72, 54);
 
       ctx.fillStyle = saldoColor;
-      ctx.font = 'bold 23px sans-serif';
+      ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(saldoLabel, width / 2, 239);
+      ctx.fillText(saldoLabel, width / 2, 235);
       ctx.textAlign = 'left';
 
       // Table Header
-      let y = 274;
+      let y = 268;
       ctx.fillStyle = '#EFEBE9';
       ctx.fillRect(36, y, width - 72, tableHeaderHeight);
       ctx.fillStyle = '#4E342E';
       ctx.font = 'bold 16px sans-serif';
       ctx.fillText('FECHA / TIPO', 48, y + 25);
-      ctx.fillText('DETALLE', 210, y + 25);
+      ctx.fillText('PRENDAS / DETALLE DEL MOVIMIENTO', 195, y + 25);
       ctx.textAlign = 'right';
-      ctx.fillText('VALOR / SALDO', width - 48, y + 25);
+      ctx.fillText('VALOR', width - 48, y + 25);
       ctx.textAlign = 'left';
 
-      y += tableHeaderHeight + 10;
+      y += tableHeaderHeight + 8;
 
-      if (last10.length === 0) {
+      if (blocks.length === 0) {
         ctx.fillStyle = '#607D8B';
         ctx.font = '18px sans-serif';
-        ctx.fillText('Sin movimientos registrados.', 48, y + 22);
-        y += rowHeight;
+        ctx.fillText('Sin movimientos registrados.', 48, y + 26);
+        y += 64;
       } else {
-        last10.forEach(m => {
-          const isAbono = (Number(m.abono) || 0) > 0 && (Number(m.debe) || 0) === 0;
-          const isMixto = (Number(m.debe) || 0) > 0 && (Number(m.abono) || 0) > 0;
-          const tipoTexto = isAbono ? 'ABONO' : (isMixto ? 'VENTA+ABONO' : 'VENTA');
-
+        blocks.forEach(b => {
+          // Date & type on left
           ctx.fillStyle = '#263238';
           ctx.font = 'bold 16px sans-serif';
-          ctx.fillText(formatShortDate(m.date), 48, y + 16);
+          ctx.fillText(formatShortDate(b.m.date), 48, y + 18);
 
-          ctx.fillStyle = isAbono ? '#2E7D32' : '#C2593F';
-          ctx.font = 'bold 14px sans-serif';
-          ctx.fillText(tipoTexto, 48, y + 36);
+          ctx.fillStyle = b.isAbono ? '#2E7D32' : (b.isMixto ? '#1565C0' : '#C2593F');
+          ctx.font = 'bold 13px sans-serif';
+          ctx.fillText(b.tipoTexto, 48, y + 38);
 
-          ctx.fillStyle = '#263238';
-          ctx.font = '16px sans-serif';
-          const descClean = (m.description || '').replace(/\s+/g, ' ').trim();
-          ctx.fillText(descClean.substring(0, 34), 210, y + 22);
+          // Detailed items & running balance
+          let dy = y + 18;
+          b.detailLines.forEach(dl => {
+            ctx.fillStyle = dl.color;
+            ctx.font = dl.small ? '14px sans-serif' : (dl.bold ? 'bold 16px sans-serif' : '16px sans-serif');
+            ctx.fillText(dl.text, 195, dy);
+            dy += b.lineH;
+          });
 
-          ctx.fillStyle = '#607D8B';
-          ctx.font = '14px sans-serif';
-          ctx.fillText(`Saldo: ${formatCOP(m.runningBalance)}`, 210, y + 41);
-
+          // Right side amount
           ctx.textAlign = 'right';
-          if (isAbono) {
+          if (b.isAbono) {
             ctx.fillStyle = '#2E7D32';
             ctx.font = 'bold 18px sans-serif';
-            ctx.fillText(`-${formatCOP(m.abono)}`, width - 48, y + 26);
-          } else if (isMixto) {
+            ctx.fillText(`-${formatCOP(b.abonoVal)}`, width - 48, y + 22);
+          } else if (b.isMixto) {
             ctx.fillStyle = '#C2593F';
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillText(`+${formatCOP(m.debe)}`, width - 48, y + 17);
+            ctx.font = 'bold 17px sans-serif';
+            ctx.fillText(`+${formatCOP(b.debeVal)}`, width - 48, y + 20);
             ctx.fillStyle = '#2E7D32';
-            ctx.font = 'bold 15px sans-serif';
-            ctx.fillText(`Abono -${formatCOP(m.abono)}`, width - 48, y + 38);
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillText(`Abono -${formatCOP(b.abonoVal)}`, width - 48, y + 40);
           } else {
             ctx.fillStyle = '#C2593F';
             ctx.font = 'bold 18px sans-serif';
-            ctx.fillText(`+${formatCOP(m.debe)}`, width - 48, y + 26);
+            ctx.fillText(`+${formatCOP(b.debeVal)}`, width - 48, y + 22);
           }
           ctx.textAlign = 'left';
 
-          ctx.strokeStyle = '#ECEFF1';
+          ctx.strokeStyle = '#E0D8D3';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(36, y + rowHeight - 6);
-          ctx.lineTo(width - 36, y + rowHeight - 6);
+          ctx.moveTo(36, y + b.blockHeight - 4);
+          ctx.lineTo(width - 36, y + b.blockHeight - 4);
           ctx.stroke();
 
-          y += rowHeight;
+          y += b.blockHeight;
         });
       }
 
-      // Footer
+      // Footer (same warmth & contact info as POS receipt)
       ctx.textAlign = 'center';
       ctx.fillStyle = '#607D8B';
       ctx.font = '16px sans-serif';
-      ctx.fillText('Pagos / Nequi: 301 258 3366 (Diana Marcela Cardona)', width / 2, height - 36);
-      ctx.fillText('Diana Cardona Store — ¡Gracias por tu preferencia!', width / 2, height - 14);
+      ctx.fillText('Pagos / Nequi: 301 258 3366 (Diana Marcela Cardona)', width / 2, height - 38);
+      ctx.fillText('Diana Cardona Store — ¡Gracias por tu preferencia!', width / 2, height - 15);
       ctx.textAlign = 'left';
 
-      const dataUrl = canvas.toDataURL('image/png');
+      const dataUrl = tempCanvas.toDataURL('image/png');
       document.getElementById('imageModalTitle').textContent = `Estado de Cuenta — ${cli.name}`;
       document.getElementById('receiptPreviewImg').src = dataUrl;
       const safeName = cli.name.replace(/[^a-zA-Z0-9]/g, '_');
