@@ -1187,11 +1187,31 @@
         <span>📊 Dashboard de Ventas y Cartera</span>
         <button type="button" class="btn btn-success btn-sm" onclick="exportToExcel()">📊 Exportar Excel</button>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-        <span style="font-size:0.76rem; color:var(--muted); font-weight:600;">Año de análisis:</span>
-        <select id="dashYearSelect" style="width:auto; padding:5px 10px; font-size:0.82rem; font-weight:700;" onchange="renderDashboard()">
-          <option value="all">Todos los años</option>
-        </select>
+      <div class="row-2" style="margin-bottom:8px;">
+        <div>
+          <span style="display:block; font-size:0.72rem; color:var(--muted); font-weight:600; margin-bottom:3px;">Año de análisis:</span>
+          <select id="dashYearSelect" style="padding:6px 10px; font-size:0.82rem; font-weight:700;" onchange="renderDashboard()">
+            <option value="all">Todos los años</option>
+          </select>
+        </div>
+        <div>
+          <span style="display:block; font-size:0.72rem; color:var(--muted); font-weight:600; margin-bottom:3px;">Mes de análisis:</span>
+          <select id="dashMonthSelect" style="padding:6px 10px; font-size:0.82rem; font-weight:700;" onchange="renderDashboard()">
+            <option value="all">Todos los meses</option>
+            <option value="01">Enero</option>
+            <option value="02">Febrero</option>
+            <option value="03">Marzo</option>
+            <option value="04">Abril</option>
+            <option value="05">Mayo</option>
+            <option value="06">Junio</option>
+            <option value="07">Julio</option>
+            <option value="08">Agosto</option>
+            <option value="09">Septiembre</option>
+            <option value="10">Octubre</option>
+            <option value="11">Noviembre</option>
+            <option value="12">Diciembre</option>
+          </select>
+        </div>
       </div>
       <div style="background:#FAF7F5; border:1px solid var(--border); border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <span style="font-size:0.76rem; font-weight:700; color:var(--primary);">⚠️ Tope alerta de crédito ($):</span>
@@ -3442,6 +3462,15 @@
         years.map(y => `<option value="${y}">${y}</option>`).join('');
       yearSel.value = (prevVal === 'all' || years.includes(prevVal)) ? prevVal : 'all';
       const selectedYear = yearSel.value;
+      const monthSel = document.getElementById('dashMonthSelect');
+      const selectedMonth = monthSel ? monthSel.value : 'all';
+
+      function matchesDashPeriod(dateStr) {
+        if (!dateStr) return selectedYear === 'all' && selectedMonth === 'all';
+        if (selectedYear !== 'all' && !dateStr.startsWith(selectedYear)) return false;
+        if (selectedMonth !== 'all' && dateStr.slice(5, 7) !== selectedMonth) return false;
+        return true;
+      }
 
       const creditLimit = Math.max(0, Number(document.getElementById('creditLimitInput').value) || 300000);
 
@@ -3450,7 +3479,7 @@
       const monthlyMap = {}; // 'YYYY-MM' -> { sales, paid }
 
       ledger.forEach(m => {
-        if (selectedYear !== 'all' && !(m.date || '').startsWith(selectedYear)) return;
+        if (!matchesDashPeriod(m.date || '')) return;
         const d = Number(m.debe) || 0;
         const a = Number(m.abono) || 0;
         totalSales += d;
@@ -3473,7 +3502,7 @@
 
       let totalCost = 0;
       ledger.forEach(m => {
-        if (selectedYear !== 'all' && !(m.date || '').startsWith(selectedYear)) return;
+        if (!matchesDashPeriod(m.date || '')) return;
         if (Array.isArray(m.items) && m.items.length > 0) {
           m.items.forEach(it => {
             let unitCost = Number(it.cost) || 0;
