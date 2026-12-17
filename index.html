@@ -766,8 +766,8 @@
 
     .pc-prices {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
       background: #FAF8F7;
       padding: 8px 10px;
       border-radius: 9px;
@@ -1214,6 +1214,17 @@
       </div>
     </div>
 
+    <div class="kpi-grid" style="grid-template-columns: 1fr 1fr;">
+      <div class="kpi-card">
+        <span class="kpi-label">Costo Mercancía Vendida</span>
+        <span class="kpi-value" id="dashKpiCost">$0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Utilidad Neta</span>
+        <span class="kpi-value success" id="dashKpiNetProfit">$0</span>
+      </div>
+    </div>
+
     <!-- Ranking de Clientas con Saldo Más Alto (Control de Crédito) -->
     <div class="card">
       <div class="card-title">
@@ -1397,9 +1408,13 @@
         <input type="text" id="prodSizeCustom" placeholder="Escribe la talla (ej: 36 a 42)" style="display:none; margin-top:6px;" />
       </div>
 
-      <div class="row-2" style="margin-bottom:14px;">
+      <div class="row-3" style="margin-bottom:14px;">
         <div>
-          <label>Precio al por Mayor ($) *</label>
+          <label>Precio Costo ($)</label>
+          <input type="number" id="prodCostInput" placeholder="Ej: 28000" min="0" />
+        </div>
+        <div>
+          <label>Precio Mayor ($) *</label>
           <input type="number" id="prodWholesaleInput" placeholder="Ej: 40000" min="0" />
         </div>
         <div>
@@ -1910,7 +1925,8 @@
           name: prod.name,
           size: prod.size || 'Talla Única',
           qty: 1,
-          price: price
+          price: price,
+          cost: Number(prod.cost) || 0
         });
       }
       document.getElementById('posSearchInput').value = '';
@@ -3219,11 +3235,15 @@
           </div>
           <div class="pc-prices">
             <div class="price-tag">
-              <span>PRECIO AL POR MAYOR</span>
+              <span>COSTO</span>
+              <strong style="color:var(--muted);">${formatCOP(p.cost || 0)}</strong>
+            </div>
+            <div class="price-tag">
+              <span>POR MAYOR</span>
               <strong>${formatCOP(p.wholesale)}</strong>
             </div>
             <div class="price-tag">
-              <span>PRECIO DETAL</span>
+              <span>DETAL</span>
               <strong>${formatCOP(p.retail)}</strong>
             </div>
           </div>
@@ -3262,6 +3282,7 @@
       const nameEl = document.getElementById('prodNameInput');
       const sizeSel = document.getElementById('prodSizeSelect');
       const sizeCustom = document.getElementById('prodSizeCustom');
+      const costEl = document.getElementById('prodCostInput');
       const whEl = document.getElementById('prodWholesaleInput');
       const retEl = document.getElementById('prodRetailInput');
 
@@ -3271,6 +3292,7 @@
         titleEl.textContent = 'Editar Producto';
         idEl.value = p.id;
         nameEl.value = p.name;
+        costEl.value = p.cost || 0;
         whEl.value = p.wholesale;
         retEl.value = p.retail;
 
@@ -3291,6 +3313,7 @@
         sizeSel.value = 'Talla Única';
         sizeCustom.style.display = 'none';
         sizeCustom.value = '';
+        costEl.value = '';
         whEl.value = '';
         retEl.value = '';
       }
@@ -3304,6 +3327,7 @@
       const sizeSel = document.getElementById('prodSizeSelect').value;
       const sizeCustom = document.getElementById('prodSizeCustom').value.trim();
       const size = sizeSel === 'CUSTOM' ? (sizeCustom || 'Talla Única') : sizeSel;
+      const cost = parseFloat(document.getElementById('prodCostInput').value) || 0;
       const wholesale = parseFloat(document.getElementById('prodWholesaleInput').value) || 0;
       const retail = parseFloat(document.getElementById('prodRetailInput').value) || 0;
 
@@ -3317,6 +3341,7 @@
         if (p) {
           p.name = name;
           p.size = size;
+          p.cost = cost;
           p.wholesale = wholesale;
           p.retail = retail;
         }
@@ -3326,6 +3351,7 @@
           id: 'prod-' + Date.now(),
           name,
           size,
+          cost,
           wholesale,
           retail,
           soldOut: false
@@ -3445,9 +3471,29 @@
 
       const totalGlobalDebt = clientList.reduce((acc, c) => acc + Math.max(0, c.globalStats.saldo), 0);
 
+      let totalCost = 0;
+      ledger.forEach(m => {
+        if (selectedYear !== 'all' && !(m.date || '').startsWith(selectedYear)) return;
+        if (Array.isArray(m.items) && m.items.length > 0) {
+          m.items.forEach(it => {
+            let unitCost = Number(it.cost) || 0;
+            if (!unitCost && it.prodId) {
+              const p = catalog.find(x => x.id === it.prodId);
+              if (p) unitCost = Number(p.cost) || 0;
+            }
+            totalCost += unitCost * (Number(it.qty) || 0);
+          });
+        }
+      });
+      const netProfit = totalSales - totalCost;
+
       document.getElementById('dashKpiSales').textContent = formatCOP(totalSales);
       document.getElementById('dashKpiPaid').textContent = formatCOP(totalPaid);
       document.getElementById('dashKpiDebt').textContent = formatCOP(totalGlobalDebt);
+      const costEl = document.getElementById('dashKpiCost');
+      const profitEl = document.getElementById('dashKpiNetProfit');
+      if (costEl) costEl.textContent = formatCOP(totalCost);
+      if (profitEl) profitEl.textContent = formatCOP(netProfit);
 
       // Top debtors ranking
       const debtors = clientList
